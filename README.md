@@ -1,4 +1,3 @@
-
 # Biblioteca UI Node Based para Criação de Páginas de Fluxo
 
 Este projeto é uma biblioteca UI baseada em Web Components e TypeScript, projetada para facilitar a criação de páginas de fluxo em aplicações web. Ele fornece componentes reutilizáveis e customizáveis que podem ser facilmente integrados em qualquer projeto web.
@@ -45,6 +44,14 @@ const flowChartConfig: FlowChartConfig = {
 const flowChart = new FlowChart(flowChartConfig);
 document.body.appendChild(flowChart);
 ```
+
+## Notas
+
+- Esta biblioteca utiliza Web Components, portanto, certifique-se de que seu projeto suporte Custom Elements.
+- O TypeScript é recomendado para melhor experiência de desenvolvimento, mas também pode ser utilizado em projetos JavaScript puro.
+- Os exemplos fornecidos são básicos; consulte a documentação para opções avançadas de configuração.
+- Para integração com frameworks como React, Vue ou Angular, utilize wrappers ou adapte a utilização conforme a necessidade.
+- Caso encontre algum problema, verifique se as dependências estão atualizadas e se não há conflitos de versão.
 
 ## Desenvolvimento
 
