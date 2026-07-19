@@ -7,7 +7,7 @@ lib-cov
 *.pid
 *.gz
 *.swp
-
+package-lock.json
 pids
 logs
 results
