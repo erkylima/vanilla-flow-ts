@@ -30,6 +30,14 @@ export class FlowBackground extends HTMLElement {
         if (options.color !== undefined) this.color = options.color;
         if (options.size !== undefined) this.size = options.size;
         if (options.thickness !== undefined) this.thickness = options.thickness;
+        this.style.position = 'absolute';
+        this.style.top = '0';
+        this.style.left = '0';
+        this.style.width = '100%';
+        this.style.height = '100%';
+        this.style.pointerEvents = 'none';
+        this.style.zIndex = '-1';
+
         this.shadow = this.attachShadow({ mode: 'open' });
         this.pattern = document.createElement('div');
         this.pattern.className = 'pattern';
@@ -84,6 +92,7 @@ export class FlowBackground extends HTMLElement {
 
         if (this.type === 'dots') {
             return [
+                'width: 100%; height: 100%;',
                 `background-image: radial-gradient(circle, ${color} ${t}px, transparent ${t}px);`,
                 `background-size: ${size}px ${size}px;`,
             ].join(' ');
@@ -94,6 +103,7 @@ export class FlowBackground extends HTMLElement {
 
         if (this.type === 'lines') {
             return [
+                'width: 100%; height: 100%;',
                 `background-image: ${vLine}, ${hLine};`,
                 `background-size: ${size}px ${size}px, ${size}px ${size}px;`,
             ].join(' ');
@@ -102,6 +112,7 @@ export class FlowBackground extends HTMLElement {
         // grid: linhas fortes a cada size*5 e linhas menores entre elas
         const major = size * 5;
         return [
+            'width: 100%; height: 100%;',
             `background-image: ${hLine}, ${vLine}, ${hLine}, ${vLine};`,
             `background-size: ${major}px ${major}px, ${major}px ${major}px, ${size}px ${size}px, ${size}px ${size}px;`,
         ].join(' ');
