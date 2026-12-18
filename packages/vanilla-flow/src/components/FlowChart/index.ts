@@ -32,6 +32,11 @@ export interface ConnectParams {
     targetHandle: number;
 }
 
+export interface Selection {
+    nodes: NodeComponent[];
+    edges: Edge[];
+}
+
 export interface FlowEdgeDefinition {
     source: NodeComponent | number | string;
     target: NodeComponent | number | string;
@@ -40,11 +45,12 @@ export interface FlowEdgeDefinition {
     id?: string;
     type?: EdgeType;
     data?: any;
+    label?: string;
 }
 
 export interface FlowChartConfig {
     nodes: NodeProps[];
-    edges: { startNodeIndex: number; endNodeIndex: number; inputTarget: number; outputTarget: number; edgeIndex?: string; type?: EdgeType; data?: any }[];
+    edges: { startNodeIndex: number; endNodeIndex: number; inputTarget: number; outputTarget: number; edgeIndex?: string; type?: EdgeType; data?: any; label?: string }[];
     edgeCss?: CSSStyleSheet;
     flowCss?: string;
     cssImports?: string[];
@@ -54,6 +60,9 @@ export interface FlowChartConfig {
     onNodeClick?: (node: NodeComponent) => void;
     onEdgeClick?: (edge: { startNodeIndex: number; endNodeIndex: number; inputTarget: number; outputTarget: number; edgeIndex?: string; data?: any }) => void;
     onConnect?: (params: ConnectParams) => void;
+    validateConnection?: (params: ConnectParams) => boolean;
+    snapToGrid?: boolean;
+    snapGrid?: [number, number];
 }
 
 export class FlowChart extends HTMLElement {
@@ -78,6 +87,25 @@ export class FlowChart extends HTMLElement {
     private touchStartX: number = 0;
     private touchStartY: number = 0;
 
+    // Pinch zoom
+    private pinchStartDistance: number = 0;
+    private pinchStartZoom: number = 1;
+    private pinchCenterX: number = 0;
+    private pinchCenterY: number = 0;
+
+    // Selection
+    private readonly selectedNodes = new Set<NodeComponent>();
+    private readonly selectedEdges = new Set<Edge>();
+
+    // Multi-drag
+    private multiDrag: Map<NodeComponent, { x: number; y: number }> | null = null;
+
+    // Marquee
+    private marqueeElement: HTMLElement | null = null;
+    private marqueeStartX: number = 0;
+    private marqueeStartY: number = 0;
+    private isMarqueeing: boolean = false;
+
     constructor(config: FlowChartConfig) {
         super();
         this.config = config;
@@ -90,6 +118,12 @@ export class FlowChart extends HTMLElement {
         this.addEventListener('contextmenu', (e) => {
             e.preventDefault();
         });
+        this.wrapper.tabIndex = 0;
+        this.wrapper.addEventListener('keydown', this.onKeydown.bind(this));
+        this.addEventListener('edgeSelect', this.onEdgeSelect.bind(this));
+        this.addEventListener('nodeDragStart', this.onNodeDragStart.bind(this));
+        this.addEventListener('nodeDrag', this.onNodeDrag.bind(this));
+        this.addEventListener('nodeDragEnd', this.onNodeDragEnd.bind(this));
         this.initializeNodes(config.nodes, config.cssImports, config.nodeCss, config.headerCss, config.contentCss);
         this.initializeEdges(config.edges);
         this.attachNodeClickListeners();
@@ -123,6 +157,13 @@ export class FlowChart extends HTMLElement {
             }
             .grabbing {
                 cursor: grabbing;
+            }
+            .marquee {
+                position: absolute;
+                border: 1px dashed #e38c29;
+                background-color: rgba(227, 140, 41, 0.08);
+                pointer-events: none;
+                z-index: 50;
             }
         </style>
         <div class="wrapper" style="width: 98vw; height: 80vh;">
@@ -184,7 +225,10 @@ export class FlowChart extends HTMLElement {
                 e.stopPropagation();
                 const dx = e.touches[0].clientX - node.__touchDragStartX;
                 const dy = e.touches[0].clientY - node.__touchDragStartY;
-                node.setPosition(node.__origX + dx / this.scale, node.__origY + dy / this.scale);
+                const snapped = this.snapPosition(node.__origX + dx / this.scale, node.__origY + dy / this.scale);
+                node.setPosition(snapped.x, snapped.y);
+                node.props.x = snapped.x;
+                node.props.y = snapped.y;
                 this.dispatchEvent(new CustomEvent('nodeDrag', { bubbles: true, composed: true, detail: { node } }));
                 this.edgesComponent?.updateEdgePositions();
             }
@@ -210,7 +254,8 @@ export class FlowChart extends HTMLElement {
                 inputTarget: edgeConfig.inputTarget - 1,
                 outputTarget: edgeConfig.outputTarget - 1,
                 type: edgeConfig.type,
-                data: edgeConfig.data
+                data: edgeConfig.data,
+                label: edgeConfig.label
             })),
             flowchart: this
         };
@@ -244,6 +289,13 @@ export class FlowChart extends HTMLElement {
     }
 
     private onMouseDown(event: MouseEvent): void {
+        if (event.button === 0) {
+            const target = event.target as HTMLElement;
+            if (!target.closest('node-component, edges-component')) {
+                this.startMarquee(event);
+            }
+            return;
+        }
         if (event.button !== 2) return;
 
         this.isPanning = true;
@@ -255,7 +307,76 @@ export class FlowChart extends HTMLElement {
         event.stopPropagation();
     }
 
+    private startMarquee(event: MouseEvent): void {
+        const rect = this.wrapper.getBoundingClientRect();
+        this.isMarqueeing = true;
+        this.marqueeStartX = event.clientX - rect.left;
+        this.marqueeStartY = event.clientY - rect.top;
+
+        if (!this.marqueeElement) {
+            this.marqueeElement = document.createElement('div');
+            this.marqueeElement.className = 'marquee';
+            this.wrapper.appendChild(this.marqueeElement);
+        }
+        this.marqueeElement.style.display = 'block';
+        this.marqueeElement.style.left = this.marqueeStartX + 'px';
+        this.marqueeElement.style.top = this.marqueeStartY + 'px';
+        this.marqueeElement.style.width = '0px';
+        this.marqueeElement.style.height = '0px';
+    }
+
+    private updateMarquee(event: MouseEvent): void {
+        const rect = this.wrapper.getBoundingClientRect();
+        const currentX = event.clientX - rect.left;
+        const currentY = event.clientY - rect.top;
+        const x = Math.min(this.marqueeStartX, currentX);
+        const y = Math.min(this.marqueeStartY, currentY);
+        const width = Math.abs(currentX - this.marqueeStartX);
+        const height = Math.abs(currentY - this.marqueeStartY);
+        if (this.marqueeElement) {
+            this.marqueeElement.style.left = x + 'px';
+            this.marqueeElement.style.top = y + 'px';
+            this.marqueeElement.style.width = width + 'px';
+            this.marqueeElement.style.height = height + 'px';
+        }
+    }
+
+    private finishMarquee(event: MouseEvent): void {
+        const rect = this.wrapper.getBoundingClientRect();
+        const currentX = event.clientX - rect.left;
+        const currentY = event.clientY - rect.top;
+        const x1 = Math.min(this.marqueeStartX, currentX);
+        const y1 = Math.min(this.marqueeStartY, currentY);
+        const x2 = Math.max(this.marqueeStartX, currentX);
+        const y2 = Math.max(this.marqueeStartY, currentY);
+        const moved = Math.abs(x2 - x1) > 4 || Math.abs(y2 - y1) > 4;
+
+        if (this.marqueeElement) this.marqueeElement.style.display = 'none';
+        this.isMarqueeing = false;
+
+        if (!moved) {
+            // clique simples em área vazia: limpa a seleção
+            this.clearSelection();
+            return;
+        }
+
+        const selected: NodeComponent[] = [];
+        this.nodes.forEach(node => {
+            const nodeRect = node.getBoundingClientRect();
+            const nodeLeft = nodeRect.left - rect.left;
+            const nodeTop = nodeRect.top - rect.top;
+            const intersects = nodeLeft < x2 && nodeLeft + nodeRect.width > x1
+                && nodeTop < y2 && nodeTop + nodeRect.height > y1;
+            if (intersects) selected.push(node);
+        });
+        this.setNodeSelection(selected, event.shiftKey);
+    }
+
     private onMouseMove(event: MouseEvent): void {
+        if (this.isMarqueeing) {
+            this.updateMarquee(event);
+            return;
+        }
         if (!this.isPanning || this.isDraggingNode) return;
         event.preventDefault();
         const deltaX = event.clientX - this.startX;
@@ -271,6 +392,9 @@ export class FlowChart extends HTMLElement {
     }
 
     private onMouseUp(event: MouseEvent): void {
+        if (this.isMarqueeing) {
+            this.finishMarquee(event);
+        }
         if (this.isPanning) {
             this.dispatchEvent(new CustomEvent('moveEnd', { bubbles: true, composed: true }));
         }
@@ -281,6 +405,14 @@ export class FlowChart extends HTMLElement {
 
     private onTouchStart(event: TouchEvent): void {
         if (event.touches.length === 2) {
+            this.isTouchPanning = false;
+            this.pinchStartDistance = Math.hypot(
+                event.touches[0].clientX - event.touches[1].clientX,
+                event.touches[0].clientY - event.touches[1].clientY
+            );
+            this.pinchStartZoom = this.scale;
+            this.pinchCenterX = (event.touches[0].clientX + event.touches[1].clientX) / 2;
+            this.pinchCenterY = (event.touches[0].clientY + event.touches[1].clientY) / 2;
             return;
         }
         if (event.touches.length === 1) {
@@ -294,6 +426,24 @@ export class FlowChart extends HTMLElement {
     }
 
     private onTouchMove(event: TouchEvent): void {
+        if (event.touches.length === 2) {
+            event.preventDefault();
+            const distance = Math.hypot(
+                event.touches[0].clientX - event.touches[1].clientX,
+                event.touches[0].clientY - event.touches[1].clientY
+            );
+            if (this.pinchStartDistance === 0) return;
+            const newZoom = Math.max(0.1, Math.min(3, this.pinchStartZoom * (distance / this.pinchStartDistance)));
+            // mantém o ponto de flow sob o centro da pinça fixo na tela
+            const flowX = (this.pinchCenterX - this.translateX - this.wrapper.getBoundingClientRect().left) / this.scale;
+            const flowY = (this.pinchCenterY - this.translateY - this.wrapper.getBoundingClientRect().top) / this.scale;
+            const rect = this.wrapper.getBoundingClientRect();
+            this.translateX = (this.pinchCenterX - rect.left) - flowX * newZoom;
+            this.translateY = (this.pinchCenterY - rect.top) - flowY * newZoom;
+            this.scale = newZoom;
+            this.updateTransform();
+            return;
+        }
         if (!this.isTouchPanning || this.isDraggingNode || event.touches.length !== 1) return;
         event.preventDefault();
         const deltaX = event.touches[0].clientX - this.touchStartX;
@@ -464,6 +614,7 @@ export class FlowChart extends HTMLElement {
             .filter(edge => edge.startNode === node || edge.endNode === node)
             .forEach(edge => { if (edge.id) this.edgesComponent!.removeEdgeById(edge.id); });
 
+        this.selectedNodes.delete(node);
         const index = this.nodes.indexOf(node);
         if (index > -1) this.nodes.splice(index, 1);
         node.remove();
@@ -491,6 +642,11 @@ export class FlowChart extends HTMLElement {
         const targetHandle = definition.targetHandle ?? 0;
         if (sourceHandle >= source.props.outputs || targetHandle >= target.props.inputs) return undefined;
 
+        const validate = this.config.validateConnection;
+        if (validate && !validate({ source, target, sourceHandle, targetHandle })) {
+            return undefined;
+        }
+
         const id = definition.id ?? `${source.props.id}-${sourceHandle}-${target.props.id}-${targetHandle}`;
         const existing = this.edgesComponent.findEdge(edge => edge.id === id);
         if (existing) return existing;
@@ -502,7 +658,8 @@ export class FlowChart extends HTMLElement {
             inputTarget: targetHandle,
             outputTarget: sourceHandle,
             type: definition.type,
-            data: definition.data
+            data: definition.data,
+            label: definition.label
         };
         this.edgesComponent.addEdge(edge);
 
@@ -521,11 +678,170 @@ export class FlowChart extends HTMLElement {
     public deleteEdge(idOrEdge: string | Edge): boolean {
         const id = typeof idOrEdge === 'string' ? idOrEdge : idOrEdge.id;
         if (!id) return false;
-        return this.edgesComponent?.removeEdgeById(id) ?? false;
+        const removed = this.edgesComponent?.removeEdgeById(id) ?? false;
+        if (removed) {
+            for (const edge of [...this.selectedEdges]) {
+                if (edge.id === id) this.selectedEdges.delete(edge);
+            }
+        }
+        return removed;
     }
 
     public deleteEdges(ids: string[]): number {
         return ids.filter(id => this.deleteEdge(id)).length;
+    }
+
+    // ─── Seleção ─────────────────────────────────────────────────────
+
+    public snapPosition(x: number, y: number): { x: number; y: number } {
+        if (!this.config.snapToGrid) return { x, y };
+        const [gridX, gridY] = this.config.snapGrid ?? [20, 20];
+        return { x: Math.round(x / gridX) * gridX, y: Math.round(y / gridY) * gridY };
+    }
+
+    public getSelection(): Selection {
+        return { nodes: [...this.selectedNodes], edges: [...this.selectedEdges] };
+    }
+
+    public selectNodes(nodes: (NodeComponent | number | string)[]): void {
+        const resolved = nodes
+            .map(item => (item instanceof NodeComponent ? item : this.getNode(item)))
+            .filter((node): node is NodeComponent => !!node);
+        this.setNodeSelection(resolved, false);
+    }
+
+    public selectAll(): void {
+        this.setNodeSelection([...this.nodes], false);
+        this.edgesComponent?.getEdges().forEach(edge => {
+            this.selectedEdges.add(edge);
+            this.applyEdgeSelection(edge, true);
+        });
+        this.notifySelectionChange();
+    }
+
+    public clearSelection(): void {
+        this.setNodeSelection([], false);
+        this.selectedEdges.forEach(edge => this.applyEdgeSelection(edge, false));
+        this.selectedEdges.clear();
+        this.notifySelectionChange();
+    }
+
+    private setNodeSelection(nodes: NodeComponent[], append: boolean): void {
+        if (!append) {
+            this.selectedNodes.forEach(node => node.classList.remove('selected'));
+            this.selectedNodes.clear();
+        }
+        nodes.forEach(node => {
+            this.selectedNodes.add(node);
+            node.classList.add('selected');
+        });
+        if (!append) this.selectedEdges.clear();
+        this.notifySelectionChange();
+    }
+
+    private onEdgeSelect(event: Event): void {
+        const detail = (event as CustomEvent<{ edge: Edge; shiftKey: boolean }>).detail;
+        if (!detail) return;
+        const { edge, shiftKey } = detail;
+        const isSelected = this.selectedEdges.has(edge);
+
+        if (shiftKey) {
+            if (isSelected) this.selectedEdges.delete(edge);
+            else this.selectedEdges.add(edge);
+            this.applyEdgeSelection(edge, !isSelected);
+        } else {
+            if (isSelected) return;
+            this.selectedEdges.forEach(selected => this.applyEdgeSelection(selected, false));
+            this.selectedEdges.clear();
+            this.selectedEdges.add(edge);
+            this.applyEdgeSelection(edge, true);
+        }
+        this.notifySelectionChange();
+    }
+
+    private applyEdgeSelection(edge: Edge, selected: boolean): void {
+        const index = this.edgesComponent?.getEdges().indexOf(edge) ?? -1;
+        const exchange = index > -1 ? (this.edgesComponent as any)?.edgeElements?.[index] : undefined;
+        if (exchange?.element) {
+            exchange.element.classList.toggle('edgeSelected', selected);
+        }
+    }
+
+    private notifySelectionChange(): void {
+        this.dispatchEvent(new CustomEvent('selectionChange', {
+            bubbles: true,
+            composed: true,
+            detail: this.getSelection()
+        }));
+    }
+
+    public deleteSelection(): void {
+        [...this.selectedEdges].forEach(edge => this.deleteEdge(edge));
+        [...this.selectedNodes].forEach(node => this.deleteNode(node));
+        this.selectedNodes.clear();
+        this.selectedEdges.clear();
+        this.notifySelectionChange();
+    }
+
+    private onKeydown(event: KeyboardEvent): void {
+        if (event.key === 'Delete' || event.key === 'Backspace') {
+            event.preventDefault();
+            this.deleteSelection();
+        } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+            event.preventDefault();
+            this.selectAll();
+        } else if (event.key === 'Escape') {
+            this.clearSelection();
+        }
+    }
+
+    // ─── Multi-drag ──────────────────────────────────────────────────
+
+    private onNodeDragStart(event: Event): void {
+        const detail = (event as CustomEvent<{ node: NodeComponent; shiftKey?: boolean }>).detail;
+        const node = detail?.node;
+        if (!node) return;
+
+        if (detail.shiftKey) {
+            if (this.selectedNodes.has(node)) {
+                this.selectedNodes.delete(node);
+                node.classList.remove('selected');
+            } else {
+                this.selectedNodes.add(node);
+                node.classList.add('selected');
+            }
+            this.notifySelectionChange();
+            return;
+        }
+
+        if (this.selectedNodes.has(node)) {
+            if (this.selectedNodes.size > 1) {
+                this.multiDrag = new Map();
+                this.selectedNodes.forEach(selected => {
+                    this.multiDrag!.set(selected, { x: selected.props.x, y: selected.props.y });
+                });
+            }
+        } else {
+            this.setNodeSelection([node], false);
+        }
+    }
+
+    private onNodeDrag(event: Event): void {
+        if (!this.multiDrag) return;
+        const detail = (event as CustomEvent<{ node: NodeComponent; dx: number; dy: number }>).detail;
+        if (!detail) return;
+        this.multiDrag.forEach((start, node) => {
+            if (node === detail.node) return;
+            const snapped = this.snapPosition(start.x + detail.dx, start.y + detail.dy);
+            node.props.x = snapped.x;
+            node.props.y = snapped.y;
+            node.setPosition(snapped.x, snapped.y);
+        });
+        this.edgesComponent?.updateEdgePositions();
+    }
+
+    private onNodeDragEnd(): void {
+        this.multiDrag = null;
     }
 
     public getConfig(): FlowChartConfig {

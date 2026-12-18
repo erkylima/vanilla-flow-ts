@@ -18,6 +18,8 @@ export interface NodeProps {
     headerCss?: string;
     contentCss?: string;
     data?: Record<string, any>; // Added to store node information
+    width?: number;
+    height?: number;
 }
 
 export class NodeComponent extends HTMLElement {
@@ -35,6 +37,12 @@ export class NodeComponent extends HTMLElement {
     public inputsElement: Array<HTMLElement> = new Array<HTMLElement>();
     public outputsElement: Array<HTMLElement> = new Array<HTMLElement>();
     private isDragging: boolean = false;
+    private isResizing: boolean = false;
+    private resizeStartX: number = 0;
+    private resizeStartY: number = 0;
+    private resizeStartWidth: number = 0;
+    private resizeStartHeight: number = 0;
+    private resizerElement!: HTMLElement;
     private readonly shadow: ShadowRoot;
 
     constructor(props: NodeProps) {
@@ -130,6 +138,25 @@ export class NodeComponent extends HTMLElement {
                     z-index: 100;
                     ${this.props.nodeActiveCss || ''}
                 }
+                :host(.selected) {
+                    outline: 2px dashed #e38c29;
+                    outline-offset: 3px;
+                }
+                .resizer {
+                    display: none;
+                    position: absolute;
+                    right: -6px;
+                    bottom: -6px;
+                    width: 12px;
+                    height: 12px;
+                    cursor: nwse-resize;
+                    background-color: #e38c29;
+                    border-radius: 2px;
+                    z-index: 2;
+                }
+                :host(.selected) .resizer {
+                    display: block;
+                }
                 .icon {
                     ${this.props.iconCss || ''}
                 }
@@ -186,11 +213,30 @@ export class NodeComponent extends HTMLElement {
             <div class="header">${this.props.header || ''}</div>
             <div class="content">${this.props.content || ''}</div>
             <div class="outputs"></div>
+            <div class="resizer"></div>
         `;
+        this.resizerElement = this.shadow.querySelector('.resizer') as HTMLElement;
+
+        if (this.props.width) this.style.width = this.props.width + 'px';
+        if (this.props.height) this.style.height = this.props.height + 'px';
     }
 
     private onMouseDown(event: MouseEvent) {
         event.preventDefault();
+
+        const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+        if (path.includes(this.resizerElement) || event.target === this.resizerElement) {
+            event.stopPropagation();
+            this.isResizing = true;
+            this.resizeStartX = event.clientX;
+            this.resizeStartY = event.clientY;
+            this.resizeStartWidth = this.offsetWidth || this.props.width || 100;
+            this.resizeStartHeight = this.offsetHeight || this.props.height || 40;
+            window.addEventListener('mousemove', this.onMouseMove.bind(this));
+            window.addEventListener('mouseup', this.onMouseUp.bind(this));
+            return;
+        }
+
         this.isDragging = true;
         const rect = this.getBoundingClientRect();
         this.offsetX = (event.clientX - rect.left);
@@ -205,23 +251,46 @@ export class NodeComponent extends HTMLElement {
 
         if (this.props.flowChart) {
             this.props.flowChart.notifyNodeDragging(true);
-            this.props.flowChart.dispatchEvent(new CustomEvent('nodeDragStart', { bubbles: true, composed: true, detail: { node: this } }));
+            this.props.flowChart.dispatchEvent(new CustomEvent('nodeDragStart', { bubbles: true, composed: true, detail: { node: this, shiftKey: event.shiftKey } }));
         }
     }
 
     private onMouseMove(event: MouseEvent) {
+        const scale = (this.props.flowChart?.scale ?? 1);
+
+        if (this.isResizing) {
+            const dx = (event.clientX - this.resizeStartX) / scale;
+            const dy = (event.clientY - this.resizeStartY) / scale;
+            const width = Math.max(60, this.resizeStartWidth + dx);
+            const height = Math.max(40, this.resizeStartHeight + dy);
+            this.props.width = Math.round(width);
+            this.props.height = Math.round(height);
+            this.style.width = this.props.width + 'px';
+            this.style.height = this.props.height + 'px';
+            this.props.flowChart?.edgesComponent?.updateEdgePositions();
+            return;
+        }
+
         if (!this.isDragging) return;
-        let scale = (this.props.flowChart?.scale ?? 1);
         const dx = (event.clientX - this.initialX) / scale;
         const dy = (event.clientY - this.initialY) / scale;
-        this.props.x = this.initialNodeX + dx;
-        this.props.y = this.initialNodeY + dy;
+        const snapped = this.props.flowChart?.snapPosition(this.initialNodeX + dx, this.initialNodeY + dy)
+            ?? { x: this.initialNodeX + dx, y: this.initialNodeY + dy };
+        this.props.x = snapped.x;
+        this.props.y = snapped.y;
         this.setPosition(this.props.x, this.props.y);
-        this.props.flowChart?.dispatchEvent(new CustomEvent('nodeDrag', { bubbles: true, composed: true, detail: { node: this } }));
+        this.props.flowChart?.dispatchEvent(new CustomEvent('nodeDrag', { bubbles: true, composed: true, detail: { node: this, dx: snapped.x - this.initialNodeX, dy: snapped.y - this.initialNodeY } }));
         this.props.flowChart?.edgesComponent?.updateEdgePositions();
     }
 
     private onMouseUp(event: MouseEvent) {
+        if (this.isResizing) {
+            this.isResizing = false;
+            window.removeEventListener('mousemove', this.onMouseMove.bind(this));
+            window.removeEventListener('mouseup', this.onMouseUp.bind(this));
+            this.props.flowChart?.dispatchEvent(new CustomEvent('nodeResizeEnd', { bubbles: true, composed: true, detail: { node: this } }));
+            return;
+        }
         if (!this.isDragging) return;
         this.isDragging = false;
         this.offsetX = 0;

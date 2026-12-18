@@ -18,12 +18,14 @@ export interface Edge {
     edgeIndex?: string;
     type?: EdgeType;
     data?: any;
+    label?: string;
 }
 
 interface EdgeExchange {
     elementPath: SVGPathElement;
     element: SVGPathElement;
     elementContainer: SVGElement;
+    labelElement?: SVGTextElement;
 }
 
 export class EdgesComponent extends HTMLElement {
@@ -36,6 +38,7 @@ export class EdgesComponent extends HTMLElement {
     private nodesObserver!: MutationObserver;
     hasNewEdge: boolean = false;
     private connectPending: boolean = false;
+    private reconnecting: Edge | null = null;
     private currentOutputIndex: number = -1;
     private currentStartNode: NodeComponent | null = null;
 
@@ -125,6 +128,15 @@ export class EdgesComponent extends HTMLElement {
                 fill: transparent;
                 z-index: 100;
             }
+            .edge-label {
+                font-size: 11px;
+                fill: #444;
+                stroke: #fff;
+                stroke-width: 3px;
+                paint-order: stroke;
+                text-anchor: middle;
+                pointer-events: none;
+            }
         </style>
         `;
 
@@ -157,10 +169,27 @@ export class EdgesComponent extends HTMLElement {
             elementContainer: edgeContainer,
             elementPath
         };
+
+        if (active.label) {
+            const labelElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            labelElement.setAttribute('class', 'edge-label');
+            labelElement.textContent = active.label;
+            edgeContainer.appendChild(labelElement);
+            exchange.labelElement = labelElement;
+        }
+
         this.edgeElements.push(exchange);
 
         edgeContainer.addEventListener('dblclick', () => {
             this.removeEdgeById(active.id!);
+        });
+        edgeContainer.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.props.flowchart.dispatchEvent(new CustomEvent('edgeSelect', {
+                bubbles: true,
+                composed: true,
+                detail: { edge: active, shiftKey: e.shiftKey }
+            }));
         });
 
         return exchange;
@@ -231,6 +260,11 @@ export class EdgesComponent extends HTMLElement {
                 const adjustedEnd = { x: endX - Math.min(startX, endX) + marginX - this.markerSize / scale, y: endY - Math.min(startY, endY) + marginY };
 
                 edgeElement.element.setAttribute('d', getEdgePath(active.type ?? 'bezier', adjustedStart, adjustedEnd));
+
+                if (edgeElement.labelElement && active.label) {
+                    edgeElement.labelElement.setAttribute('x', String((adjustedStart.x + adjustedEnd.x) / 2));
+                    edgeElement.labelElement.setAttribute('y', String((adjustedStart.y + adjustedEnd.y) / 2 - 4));
+                }
             }
         });
     }
@@ -287,6 +321,12 @@ export class EdgesComponent extends HTMLElement {
     }
 
     private onMouseUp(event: MouseEvent) {
+        if (this.reconnecting && this.hasNewEdge) {
+            // soltou em espaço vazio: restaura a aresta original
+            const idx = this.props.actives.indexOf(this.reconnecting);
+            if (idx > -1) this.setEdgeDisplay(this.edgeElements[idx], '');
+            this.reconnecting = null;
+        }
         if (this.connectPending) {
             this.connectPending = false;
             this.props.flowchart.dispatchEvent(new CustomEvent('connectEnd', { bubbles: true, composed: true }));
@@ -299,7 +339,34 @@ export class EdgesComponent extends HTMLElement {
         }
     }
 
+    private setEdgeDisplay(exchange: EdgeExchange | undefined, display: string) {
+        if (exchange) exchange.elementContainer.style.display = display;
+    }
+
+    private syncConfigEdge(edge: Edge) {
+        const nodes = this.props.flowchart.getNodeElements() as NodeComponent[];
+        const cfg = this.props.flowchart.getConfig().edges[this.props.actives.indexOf(edge)];
+        if (cfg) {
+            cfg.startNodeIndex = nodes.indexOf(edge.startNode) + 1;
+            cfg.endNodeIndex = nodes.indexOf(edge.endNode) + 1;
+            cfg.inputTarget = edge.inputTarget + 1;
+            cfg.outputTarget = edge.outputTarget + 1;
+        }
+    }
+
+    private validateConnection(params: { source: NodeComponent; target: NodeComponent; sourceHandle: number; targetHandle: number }): boolean {
+        return this.props.flowchart.getConfig().validateConnection?.(params) ?? true;
+    }
+
     public startNewEdgeFromNode(startNode: NodeComponent, outputIndex: number) {
+        // porta de saída já conectada → reconexão em vez de nova aresta
+        const existing = this.props.actives.find(active => active.startNode === startNode && active.outputTarget === outputIndex);
+        if (existing) {
+            this.reconnecting = existing;
+            const idx = this.props.actives.indexOf(existing);
+            this.setEdgeDisplay(this.edgeElements[idx], 'none');
+        }
+
         const startRect = startNode.outputsElement[outputIndex].getBoundingClientRect();
         const containerRect = this.getBoundingClientRect();
         const scale = this.props.flowchart.scale;
@@ -335,9 +402,21 @@ export class EdgesComponent extends HTMLElement {
     }
 
     public endNewEdgeAtNode(endNode: NodeComponent, inputIndex: number) {
-        const existsEdge = this.props.actives.some(active => active.endNode === endNode && active.inputTarget === inputIndex && active.outputTarget === this.currentOutputIndex && active.startNode === this.currentStartNode);
+        if (this.reconnecting) {
+            this.finishReconnect(endNode, inputIndex);
+            return;
+        }
 
-        if (this.currentStartNode != endNode && !existsEdge) {
+        const existsEdge = this.props.actives.some(active => active.endNode === endNode && active.inputTarget === inputIndex && active.outputTarget === this.currentOutputIndex && active.startNode === this.currentStartNode);
+        const params = {
+            source: this.currentStartNode!,
+            target: endNode,
+            sourceHandle: this.currentOutputIndex!,
+            targetHandle: inputIndex
+        };
+        const isValid = this.currentStartNode != endNode && !existsEdge && this.validateConnection(params);
+
+        if (isValid) {
             const newEdge: Edge = {
                 startNode: this.currentStartNode!,
                 endNode,
@@ -364,14 +443,35 @@ export class EdgesComponent extends HTMLElement {
             this.props.flowchart.dispatchEvent(new CustomEvent('connect', {
                 bubbles: true,
                 composed: true,
-                detail: {
-                    source: this.currentStartNode,
-                    target: endNode,
-                    sourceHandle: this.currentOutputIndex,
-                    targetHandle: inputIndex
-                }
+                detail: params
             }));
         }
+        this.hasNewEdge = false;
+        this.newEdge.elementContainer.style.display = 'none';
+        this.currentStartNode = null;
+        this.currentOutputIndex = -1;
+    }
+
+    private finishReconnect(endNode: NodeComponent, inputIndex: number) {
+        const edge = this.reconnecting!;
+        this.reconnecting = null;
+
+        const params = { source: edge.startNode, target: endNode, sourceHandle: edge.outputTarget, targetHandle: inputIndex };
+        const duplicate = this.props.actives.some(a => a !== edge && a.startNode === edge.startNode && a.outputTarget === edge.outputTarget && a.endNode === endNode && a.inputTarget === inputIndex);
+        const isValid = endNode !== edge.startNode && !duplicate && this.validateConnection(params);
+
+        if (isValid) {
+            edge.endNode = endNode;
+            edge.inputTarget = inputIndex;
+            edge.id = this.createEdgeIndex(edge.startNode, edge.outputTarget, endNode, inputIndex);
+            this.syncConfigEdge(edge);
+            this.props.flowchart.dispatchEvent(new CustomEvent('reconnect', { bubbles: true, composed: true, detail: { edge, ...params } }));
+        }
+
+        const idx = this.props.actives.indexOf(edge);
+        if (idx > -1) this.setEdgeDisplay(this.edgeElements[idx], '');
+
+        this.updateEdgePositions();
         this.hasNewEdge = false;
         this.newEdge.elementContainer.style.display = 'none';
         this.currentStartNode = null;

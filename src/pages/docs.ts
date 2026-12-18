@@ -30,6 +30,9 @@ export class DocsPage extends HTMLElement {
           <a href="#nodes">Nodes</a>
           <a href="#arestas">Arestas</a>
           <a href="#callbacks">Callbacks e dados</a>
+          <a href="#api-imperativa">API imperativa</a>
+          <a href="#eventos">Eventos</a>
+          <a href="#interacao">Interações e seleção</a>
           <a href="#temas">Temas</a>
           <a href="#exemplo">Exemplo vivo</a>
         </nav>
@@ -73,6 +76,10 @@ document.body.appendChild(chart);</pre>
               <tr><td><code>cssImports</code></td><td>string[]</td><td>não</td><td>CSS externas importadas junto (ícones, fontes)</td></tr>
               <tr><td><code>onNodeClick</code></td><td>(node) =&gt; void</td><td>não</td><td>dispara ao clicar em um node</td></tr>
               <tr><td><code>onEdgeClick</code></td><td>(edge) =&gt; void</td><td>não</td><td>dispara ao clicar em uma conexão</td></tr>
+              <tr><td><code>onConnect</code></td><td>(params) =&gt; void</td><td>não</td><td>dispara ao criar uma nova conexão</td></tr>
+              <tr><td><code>validateConnection</code></td><td>(params) =&gt; boolean</td><td>não</td><td>retorne <code>false</code> para recusar uma conexão</td></tr>
+              <tr><td><code>snapToGrid</code></td><td>boolean</td><td>não</td><td>alinha o arrasto ao grid</td></tr>
+              <tr><td><code>snapGrid</code></td><td>[number, number]</td><td>não</td><td>tamanho do grid em pixels (padrão 20×20)</td></tr>
             </tbody>
           </table>
 
@@ -143,6 +150,7 @@ document.body.appendChild(chart);</pre>
               <tr><td><code>fitView() / fitBounds() / zoomTo() / setCenter()</code></td><td>controle de viewport</td></tr>
               <tr><td><code>getViewport() / setViewport()</code></td><td>ler e gravar translate + zoom</td></tr>
               <tr><td><code>screenToFlowPosition() / flowToScreenPosition()</code></td><td>conversão de coordenadas</td></tr>
+              <tr><td><code>getSelection() / selectNodes() / selectAll() / clearSelection() / deleteSelection()</code></td><td>seleção programática</td></tr>
             </tbody>
           </table>
           <pre class="code">chart.addEdge({ source: 1, target: 2, type: 'smoothstep' });
@@ -154,8 +162,35 @@ chart.deleteNode(3);</pre>
           <h2 id="eventos">Eventos</h2>
           <p>O diagrama dispara CustomEvents que borbulham pelo DOM — use <code>addEventListener</code> para ouvir:</p>
           <pre class="code">chart.addEventListener('connect', (e) =&gt; console.log(e.detail));
-// também: connectStart, connectEnd, moveStart, move, moveEnd,
-// nodeDragStart, nodeDrag, nodeDragEnd</pre>
+// também: connectStart, connectEnd, reconnect,
+// moveStart, move, moveEnd,
+// nodeDragStart, nodeDrag, nodeDragEnd, nodeResizeEnd,
+// edgeSelect, selectionChange</pre>
+
+          <h2 id="interacao">Interações e seleção</h2>
+          <p>Além do arrasto de nodes e da criação de conexões, o diagrama suporta seleção e edição direta:</p>
+          <ul>
+            <li><strong>Seleção</strong>: clique seleciona um node; <code>Shift</code>+clique adiciona ou remove da seleção; arraste sobre o fundo (marquee) seleciona tudo o que intersecta; <code>Ctrl/Cmd+A</code> seleciona tudo.</li>
+            <li><strong>Teclado</strong>: <code>Delete</code>/<code>Backspace</code> remove a seleção; <code>Escape</code> limpa.</li>
+            <li><strong>Arrasto em grupo</strong>: com vários nodes selecionados, arrastar um move todos.</li>
+            <li><strong>Redimensionamento</strong>: nodes selecionados ganham um alça no canto inferior direito.</li>
+            <li><strong>Reconexão</strong>: arraste a porta de saída de uma conexão existente para outra porta de entrada.</li>
+            <li><strong>Zoom por pinça</strong>: em dispositivos touch, afaste ou junte dois dedos para dar zoom.</li>
+          </ul>
+          <h3 id="configuracao-interacao">Configuração da interação</h3>
+          <pre class="code">const config = {
+  nodes: [/* ... */],
+  edges: [],
+  snapToGrid: true,              // arrasta alinhando ao grid
+  snapGrid: [20, 20],             // tamanho do grid (px)
+  validateConnection: (params) =&gt; {
+    // retorne false para recusar a conexão
+    return params.source !== params.target;
+  },
+};</pre>
+          <p>Com <code>validateConnection</code>, tanto conexões criadas por arrasto quanto <code>chart.addEdge()</code> passam pela mesma validação. Para labels em arestas, use a API imperativa:</p>
+          <pre class="code">const edge = chart.addEdge({ source: 1, target: 2, label: 'pedido' });</pre>
+          <p>A seleção e a exclusão também são programáveis: <code>chart.getSelection()</code>, <code>chart.selectNodes(nodes)</code>, <code>chart.selectAll()</code>, <code>chart.clearSelection()</code> e <code>chart.deleteSelection()</code>.</p>
 
           <h2 id="temas">Temas</h2>
           <p>As classes de CSS do diagrama são strings livremente: aplique o tema do seu produto em <code>nodeCss</code>, <code>headerCss</code> e <code>flowCss</code>, e personalize node a node quando precisar:</p>
