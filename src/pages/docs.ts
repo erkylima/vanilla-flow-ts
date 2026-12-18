@@ -1,4 +1,4 @@
-import { FlowChart, FlowChartConfig } from 'vanilla-flow';
+import { FlowChart, FlowChartConfig, FlowControls, FlowMiniMap, FlowPanels, FlowNodeToolbar } from 'vanilla-flow';
 
 const exampleConfig: FlowChartConfig = {
   nodes: [
@@ -33,6 +33,7 @@ export class DocsPage extends HTMLElement {
           <a href="#api-imperativa">API imperativa</a>
           <a href="#eventos">Eventos</a>
           <a href="#interacao">Interações e seleção</a>
+          <a href="#componentes-visuais">Componentes visuais</a>
           <a href="#temas">Temas</a>
           <a href="#exemplo">Exemplo vivo</a>
         </nav>
@@ -80,6 +81,7 @@ document.body.appendChild(chart);</pre>
               <tr><td><code>validateConnection</code></td><td>(params) =&gt; boolean</td><td>não</td><td>retorne <code>false</code> para recusar uma conexão</td></tr>
               <tr><td><code>snapToGrid</code></td><td>boolean</td><td>não</td><td>alinha o arrasto ao grid</td></tr>
               <tr><td><code>snapGrid</code></td><td>[number, number]</td><td>não</td><td>tamanho do grid em pixels (padrão 20×20)</td></tr>
+              <tr><td><code>background</code></td><td>'dots' \| 'lines' \| 'grid' \| false \| options</td><td>não</td><td>padrão de fundo do diagrama (padrão: pontos)</td></tr>
             </tbody>
           </table>
 
@@ -192,6 +194,66 @@ chart.deleteNode(3);</pre>
           <pre class="code">const edge = chart.addEdge({ source: 1, target: 2, label: 'pedido' });</pre>
           <p>A seleção e a exclusão também são programáveis: <code>chart.getSelection()</code>, <code>chart.selectNodes(nodes)</code>, <code>chart.selectAll()</code>, <code>chart.clearSelection()</code> e <code>chart.deleteSelection()</code>.</p>
 
+          <h2 id="componentes-visuais">Componentes visuais</h2>
+          <p>Ao redor do diagrama, a biblioteca oferece componentes prontos — todos custom elements com Shadow DOM, anexados ao <code>chart.wrapper</code> (ou criados pela config do <code>FlowChart</code>, no caso do fundo):</p>
+          <pre class="code">import {
+  FlowControls, FlowMiniMap, FlowPanels, FlowNodeToolbar,
+} from 'vanilla-flow';
+
+const chart = new FlowChart({ nodes: [/* ... */], edges: [], background: 'grid' });
+
+chart.wrapper.appendChild(new FlowControls({ orientation: 'vertical' }));
+chart.wrapper.appendChild(new FlowMiniMap());
+chart.wrapper.appendChild(new FlowPanels());
+chart.wrapper.appendChild(new FlowNodeToolbar());</pre>
+
+          <h3 id="background">Background</h3>
+          <p>Padrão de fundo <code>dots</code>, <code>lines</code> ou <code>grid</code>, que acompanha o pan do diagrama. Declarativo pela config <code>background</code> (aceita também as opções <code>color</code>, <code>size</code> e <code>thickness</code>) ou pelo elemento <code>FlowBackground</code> com atributos <code>type</code>, <code>color</code>, <code>size</code> e <code>thickness</code>.</p>
+
+          <h3 id="minimap">MiniMap</h3>
+          <p>Miniatura do diagrama com o retângulo do viewport atual. Atualiza ao mover, zoomar e arrastar nodes; clicar (ou arrastar) na miniatura reposiciona o diagrama.</p>
+          <table>
+            <thead><tr><th>Opção</th><th>Padrão</th><th>Descrição</th></tr></thead>
+            <tbody>
+              <tr><td><code>width</code> / <code>height</code></td><td>200 × 150</td><td>tamanho da miniatura</td></tr>
+              <tr><td><code>position</code></td><td>'bottom-right'</td><td><code>top-left</code>, <code>top-right</code>, <code>bottom-left</code>, <code>bottom-right</code></td></tr>
+              <tr><td><code>nodeColor</code> / <code>selectedColor</code></td><td>#1D2530 / #E38B29</td><td>cores dos nodes</td></tr>
+              <tr><td><code>mapBackground</code></td><td>#FAFAF7</td><td>fundo da miniatura</td></tr>
+            </tbody>
+          </table>
+
+          <h3 id="controls">Controls</h3>
+          <p>Barra de botões com zoom in, zoom out, ajustar à tela e bloquear interações (o lock desativa pan, arrasto e zoom do diagrama).</p>
+          <table>
+            <thead><tr><th>Opção</th><th>Padrão</th><th>Descrição</th></tr></thead>
+            <tbody>
+              <tr><td><code>orientation</code></td><td>'horizontal'</td><td><code>'horizontal'</code> ou <code>'vertical'</code></td></tr>
+              <tr><td><code>showZoom</code> / <code>showFitView</code> / <code>showLock</code></td><td>true</td><td>mostra ou esconde cada grupo de botões</td></tr>
+              <tr><td><code>position</code></td><td>'bottom-left'</td><td>posicionamento no diagrama</td></tr>
+            </tbody>
+          </table>
+
+          <h3 id="panels">Panels</h3>
+          <p>Container posicionável com <code>slot</code> para conteúdo livre — legendas, filtros, botões de exportação:</p>
+          <pre class="code">const panels = new FlowPanels();
+panels.setAttribute('position', 'top-right');
+panels.innerHTML = '&lt;span&gt;3 nodes &middot; 2 conexões&lt;/span&gt;';
+chart.wrapper.appendChild(panels);</pre>
+
+          <h3 id="node-toolbar">NodeToolbar</h3>
+          <p>Barra flutuante que aparece ao lado do node selecionado. Os botões são livres — anexe conteúdo e conecte às ações:</p>
+          <pre class="code">const toolbar = new FlowNodeToolbar();
+toolbar.innerHTML = '&lt;button data-action="duplicate"&gt;Duplicar&lt;/button&gt;';
+toolbar.addEventListener('click', (e) =&gt; {
+  const action = (e.target as HTMLElement).closest('button')?.dataset.action;
+  if (action === 'duplicate') {/* ... */}
+});
+chart.wrapper.appendChild(toolbar);</pre>
+
+          <h3 id="componentes-exemplo">Exemplo dos componentes visuais</h3>
+          <p>Um diagrama rodando agora com background em grid, MiniMap, Controls, Panels e NodeToolbar (selecione um node para ver a toolbar):</p>
+          <div class="frame demo-board" id="components-example"></div>
+
           <h2 id="temas">Temas</h2>
           <p>As classes de CSS do diagrama são strings livremente: aplique o tema do seu produto em <code>nodeCss</code>, <code>headerCss</code> e <code>flowCss</code>, e personalize node a node quando precisar:</p>
           <pre class="code">const config = {
@@ -212,6 +274,64 @@ chart.deleteNode(3);</pre>
 
     const host = this.querySelector('#live-example') as HTMLElement;
     host.appendChild(new FlowChart(exampleConfig));
+
+    const compHost = this.querySelector('#components-example') as HTMLElement;
+    const chart = new FlowChart({
+      nodes: [
+        { id: 1, x: 40, y: 140, inputs: 0, outputs: 1, header: 'Webhook', content: 'API Gateway' },
+        { id: 2, x: 280, y: 60, inputs: 1, outputs: 1, header: 'Fila', content: 'SQS' },
+        { id: 3, x: 280, y: 240, inputs: 1, outputs: 1, header: 'Job', content: 'Lambda' },
+        { id: 4, x: 520, y: 150, inputs: 1, outputs: 0, header: 'Banco', content: 'DynamoDB' },
+      ],
+      edges: [
+        { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
+        { startNodeIndex: 1, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
+        { startNodeIndex: 2, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
+        { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
+      ],
+      background: 'grid',
+      nodeCss: 'background-color: #fff; border: 1px solid #1D2530; width: 140px;',
+      headerCss: 'background-color: #171E26; color: #FAFAF7; font-size: 12px;',
+    });
+    compHost.appendChild(chart);
+
+    chart.wrapper.appendChild(new FlowControls({ orientation: 'vertical' }));
+    chart.wrapper.appendChild(new FlowMiniMap());
+
+    const panels = new FlowPanels();
+    panels.setAttribute('position', 'top-right');
+    chart.wrapper.appendChild(panels);
+    const updatePanels = () => {
+      const selection = chart.getSelection();
+      panels.textContent = selection.nodes.length > 0
+        ? `${selection.nodes.length} node(s) selecionado(s)`
+        : 'selecione um node';
+    };
+    updatePanels();
+    chart.addEventListener('selectionChange', updatePanels);
+
+    const toolbar = new FlowNodeToolbar();
+    toolbar.innerHTML =
+      '<button data-action="duplicate">Duplicar</button>' +
+      '<button data-action="remove">Remover</button>';
+    toolbar.addEventListener('click', (e) => {
+      const action = (e.target as HTMLElement).closest('button')?.dataset.action;
+      const selection = chart.getSelection().nodes;
+      if (!action || selection.length === 0) return;
+      if (action === 'remove') {
+        chart.deleteSelection();
+        return;
+      }
+      selection.forEach(node => {
+        chart.addNode({
+          ...node.props,
+          id: Date.now() + Math.floor(Math.random() * 1e6),
+          x: node.props.x + 40,
+          y: node.props.y + 40,
+        });
+      });
+    });
+    chart.wrapper.appendChild(toolbar);
   }
 }
 

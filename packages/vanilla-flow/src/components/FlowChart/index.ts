@@ -1,5 +1,6 @@
 import { NodeComponent, NodeProps } from "../NodeComponent/index";
 import { EdgesComponent, Edge, type EdgeProps } from "../EdgesComponent/index";
+import { FlowBackground, type BackgroundOptions } from "../Background/index";
 import type { EdgeType } from "../../util/pathUtils";
 import type { XYPosition } from "../../util/pathUtils";
 import { screenToFlowCoords, flowToScreenCoords, type TransformConfig } from "../../util/transformUtils";
@@ -63,6 +64,7 @@ export interface FlowChartConfig {
     validateConnection?: (params: ConnectParams) => boolean;
     snapToGrid?: boolean;
     snapGrid?: [number, number];
+    background?: 'dots' | 'lines' | 'grid' | false | BackgroundOptions;
 }
 
 export class FlowChart extends HTMLElement {
@@ -128,6 +130,13 @@ export class FlowChart extends HTMLElement {
         this.initializeEdges(config.edges);
         this.attachNodeClickListeners();
         this.attachEdgeClickListeners();
+        this.initializeBackground(config.background);
+    }
+
+    private initializeBackground(background: FlowChartConfig['background']): void {
+        if (!background) return;
+        const options: BackgroundOptions = typeof background === 'string' ? { type: background } : background;
+        this.wrapper.appendChild(new FlowBackground(options));
     }
 
     private render() {
@@ -141,8 +150,7 @@ export class FlowChart extends HTMLElement {
                 position: relative;
                 border: 1px solid #ccc;
                 cursor: grab;
-                background-size: 30px 30px;
-                background-image: radial-gradient(circle, #b8b8b8bf 1px, rgba(0, 0, 0, 0) 1px);
+                ${this.config?.background ? '' : 'background-size: 30px 30px; background-image: radial-gradient(circle, #b8b8b8bf 1px, rgba(0, 0, 0, 0) 1px);'}
                 ${this.config?.flowCss || ''}
             }
             .wrapper:active {
