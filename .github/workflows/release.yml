@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   publish:
+    environment: site
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,5 +32,3 @@ jobs:
       - run: npm test
       - name: Publicar
         run: npm publish -w vanilla-flow
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
