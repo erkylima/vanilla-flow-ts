@@ -11,6 +11,10 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # NPM_TOKEN mora no environment `site` (mesmo lugar dos secrets AWS),
+    # não em secrets de repositório — sem o environment, NODE_AUTH_TOKEN
+    # vem vazio e o publish falha com erro de autenticação.
+    environment: site
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
