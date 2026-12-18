@@ -7,6 +7,8 @@ import { screenToFlowCoords, flowToScreenCoords, type TransformConfig } from "..
 
 export type { EdgeType };
 
+const DEFAULT_BACKGROUND_SIZE = 30;
+
 export interface Viewport {
     x: number;
     y: number;
@@ -65,6 +67,7 @@ export interface FlowChartConfig {
     snapToGrid?: boolean;
     snapGrid?: [number, number];
     background?: 'dots' | 'lines' | 'grid' | false | BackgroundOptions;
+    theme?: Record<string, string>;
 }
 
 export class FlowChart extends HTMLElement {
@@ -108,9 +111,13 @@ export class FlowChart extends HTMLElement {
     private marqueeStartY: number = 0;
     private isMarqueeing: boolean = false;
 
+    // trava de interação (usada pelo FlowControls) — também bloqueia o teclado
+    public locked = false;
+
     constructor(config: FlowChartConfig) {
         super();
         this.config = config;
+        this.applyTheme(config.theme);
         this.onNodeClick = config.onNodeClick;
         this.onEdgeClick = config.onEdgeClick;
         this.addEventListener('connect', (event) => {
@@ -139,6 +146,13 @@ export class FlowChart extends HTMLElement {
         this.wrapper.appendChild(new FlowBackground(options));
     }
 
+    private applyTheme(theme?: Record<string, string>): void {
+        if (!theme) return;
+        Object.entries(theme).forEach(([key, value]) => {
+            this.style.setProperty(key.startsWith('--') ? key : `--vf-${key}`, value);
+        });
+    }
+
     private render() {
         this.innerHTML = `
         <style>
@@ -150,7 +164,7 @@ export class FlowChart extends HTMLElement {
                 position: relative;
                 border: 1px solid #ccc;
                 cursor: grab;
-                ${this.config?.background ? '' : 'background-size: 30px 30px; background-image: radial-gradient(circle, #b8b8b8bf 1px, rgba(0, 0, 0, 0) 1px);'}
+                ${this.config?.background ? '' : `background-size: ${DEFAULT_BACKGROUND_SIZE}px ${DEFAULT_BACKGROUND_SIZE}px; background-image: radial-gradient(circle, #b8b8b8bf 1px, rgba(0, 0, 0, 0) 1px);`}
                 ${this.config?.flowCss || ''}
             }
             .wrapper:active {
@@ -168,8 +182,8 @@ export class FlowChart extends HTMLElement {
             }
             .marquee {
                 position: absolute;
-                border: 1px dashed #e38c29;
-                background-color: rgba(227, 140, 41, 0.08);
+                border: 1px dashed var(--vf-accent, #e38c29);
+                background-color: var(--vf-marquee-bg, rgba(227, 140, 41, 0.08));
                 pointer-events: none;
                 z-index: 50;
             }
@@ -474,9 +488,14 @@ export class FlowChart extends HTMLElement {
 
     updateTransform() {
         this.board.style.transform = `translate(${this.translateX}px, ${this.translateY}px) scale(${this.scale})`;
+        // o padrão de fundo (sem config de background) escala com o zoom
+        if (!this.config?.background) {
+            this.wrapper.style.backgroundSize = `${DEFAULT_BACKGROUND_SIZE * this.scale}px ${DEFAULT_BACKGROUND_SIZE * this.scale}px`;
+        }
         this.wrapper.style.backgroundPositionX = this.translateX + "px";
         this.wrapper.style.backgroundPositionY = this.translateY + "px";
         this.nodes.forEach(node => { node.setPosition(node.props.x, node.props.y); });
+        this.dispatchEvent(new CustomEvent('viewportChange', { bubbles: true, composed: true }));
     }
 
     // ─── Viewport ────────────────────────────────────────────────────
@@ -596,7 +615,9 @@ export class FlowChart extends HTMLElement {
     }
 
     public addNode(nodeProps: NodeProps): NodeComponent {
-        return this.createNodeElement(nodeProps, nodeProps.cssImports, nodeProps.nodeCss, nodeProps.headerCss, nodeProps.contentCss);
+        const node = this.createNodeElement(nodeProps, nodeProps.cssImports, nodeProps.nodeCss, nodeProps.headerCss, nodeProps.contentCss);
+        this.notifyNodesChange();
+        return node;
     }
 
     public addNodes(nodesProps: NodeProps[]): NodeComponent[] {
@@ -611,6 +632,7 @@ export class FlowChart extends HTMLElement {
         if (updates.data !== undefined) node.props.data = updates.data;
         node.setPosition(node.props.x, node.props.y);
         this.edgesComponent?.updateEdgePositions();
+        this.notifyNodesChange();
         return true;
     }
 
@@ -626,6 +648,8 @@ export class FlowChart extends HTMLElement {
         const index = this.nodes.indexOf(node);
         if (index > -1) this.nodes.splice(index, 1);
         node.remove();
+        this.notifySelectionChange();
+        this.notifyNodesChange();
         return true;
     }
 
@@ -783,6 +807,14 @@ export class FlowChart extends HTMLElement {
         }));
     }
 
+    private notifyNodesChange(): void {
+        this.dispatchEvent(new CustomEvent('nodesChange', {
+            bubbles: true,
+            composed: true,
+            detail: this.getNodes()
+        }));
+    }
+
     public deleteSelection(): void {
         [...this.selectedEdges].forEach(edge => this.deleteEdge(edge));
         [...this.selectedNodes].forEach(node => this.deleteNode(node));
@@ -792,6 +824,7 @@ export class FlowChart extends HTMLElement {
     }
 
     private onKeydown(event: KeyboardEvent): void {
+        if (this.locked) return;
         if (event.key === 'Delete' || event.key === 'Backspace') {
             event.preventDefault();
             this.deleteSelection();

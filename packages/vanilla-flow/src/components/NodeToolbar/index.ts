@@ -8,7 +8,7 @@ export interface NodeToolbarOptions {
     offset?: number;
 }
 
-const SYNC_EVENTS = ['move', 'moveEnd', 'wheel', 'touchmove', 'nodeDrag', 'nodeDragEnd', 'selectionChange'];
+const SYNC_EVENTS = ['move', 'moveEnd', 'wheel', 'touchmove', 'viewportChange', 'nodeDrag', 'nodeDragEnd', 'nodeResizeEnd', 'selectionChange'];
 
 export class FlowNodeToolbar extends HTMLElement {
     static observedAttributes = ['position', 'offset'];
@@ -37,20 +37,20 @@ export class FlowNodeToolbar extends HTMLElement {
                 display: inline-flex;
                 gap: 4px;
                 padding: 4px;
-                background: #1D2530;
+                background: var(--vf-ink, #1D2530);
                 border-radius: 6px;
-                box-shadow: 0 2px 8px rgba(29, 37, 48, 0.35);
+                box-shadow: var(--vf-shadow-strong, 0 2px 8px rgba(29, 37, 48, 0.35));
             }
             ::slotted(button) {
                 border: none;
                 background: transparent;
-                color: #FAFAF7;
-                font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                color: var(--vf-surface, #FAFAF7);
+                font: 12px var(--vf-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
                 padding: 4px 8px;
                 border-radius: 4px;
                 cursor: pointer;
             }
-            ::slotted(button:hover) { background: #E38B29; }
+            ::slotted(button:hover) { background: var(--vf-accent, #E38B29); }
         `;
         this.shadow.appendChild(style);
         const toolbar = document.createElement('div');

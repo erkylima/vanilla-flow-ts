@@ -48,6 +48,35 @@ describe('FlowBackground', () => {
         bg.setAttribute('type', 'grid');
         expect(bg.type).toBe('grid');
     });
+
+    it('o padrão escala com o zoom', () => {
+        const chart = createChart();
+        const bg = new FlowBackground();
+        chart.wrapper.appendChild(bg);
+        const pattern = bg.shadowRoot!.querySelector('.pattern') as HTMLElement;
+        expect(pattern.style.backgroundSize).toBe('30px 30px');
+        chart.setViewport({ zoom: 2 });
+        expect(pattern.style.backgroundSize).toBe('60px 60px');
+        chart.setViewport({ zoom: 0.5 });
+        expect(pattern.style.backgroundSize).toBe('15px 15px');
+    });
+
+    it('grid escala as linhas fortes e as menores junto com o zoom', () => {
+        const chart = createChart();
+        const bg = new FlowBackground({ type: 'grid', size: 10 });
+        chart.wrapper.appendChild(bg);
+        const pattern = bg.shadowRoot!.querySelector('.pattern') as HTMLElement;
+        chart.setViewport({ zoom: 2 });
+        // menor 20px e forte 100px (10 * 5 * 2)
+        expect(pattern.style.backgroundSize).toContain('100px 100px');
+        expect(pattern.style.backgroundSize).toContain('20px 20px');
+    });
+
+    it('o fundo padrão do wrapper (sem config) também escala com o zoom', () => {
+        const chart = createChart();
+        chart.setViewport({ zoom: 2 });
+        expect(chart.wrapper.style.backgroundSize).toBe('60px 60px');
+    });
 });
 
 describe('FlowMiniMap', () => {
@@ -59,6 +88,17 @@ describe('FlowMiniMap', () => {
         expect(map.querySelectorAll('.node')).toHaveLength(3);
         const viewport = mini.shadowRoot!.querySelector('.viewport') as HTMLElement;
         expect(viewport.style.display).toBe('block');
+    });
+
+    it('reflete CRUD de nodes (addNode/deleteNode)', () => {
+        const chart = createChart();
+        const mini = new FlowMiniMap();
+        chart.wrapper.appendChild(mini);
+        const map = mini.shadowRoot!.querySelector('.map') as HTMLElement;
+        chart.addNode({ id: 4, x: 700, y: 300, inputs: 0, outputs: 0 });
+        expect(map.querySelectorAll('.node')).toHaveLength(4);
+        chart.deleteNode(1);
+        expect(map.querySelectorAll('.node')).toHaveLength(3);
     });
 
     it('clicar no minimapa centraliza o viewport no ponto clicado', () => {
@@ -105,8 +145,25 @@ describe('FlowControls', () => {
         const buttons = controls.shadowRoot!.querySelectorAll('button');
         (buttons[3] as HTMLButtonElement).click();
         expect(chart.wrapper.style.pointerEvents).toBe('none');
+        expect(chart.locked).toBe(true);
         (buttons[3] as HTMLButtonElement).click();
         expect(chart.wrapper.style.pointerEvents).toBe('');
+        expect(chart.locked).toBe(false);
+    });
+
+    it('lock também bloqueia o teclado (Delete não remove a seleção)', () => {
+        const chart = createChart();
+        const controls = new FlowControls();
+        chart.wrapper.appendChild(controls);
+        const buttons = controls.shadowRoot!.querySelectorAll('button');
+        chart.selectNodes([1]);
+        (buttons[3] as HTMLButtonElement).click();
+        chart.wrapper.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+        expect(chart.getNodes()).toHaveLength(3);
+        expect(chart.getSelection().nodes).toHaveLength(1);
+        (buttons[3] as HTMLButtonElement).click();
+        chart.wrapper.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+        expect(chart.getNodes()).toHaveLength(2);
     });
 });
 
@@ -123,6 +180,54 @@ describe('FlowPanels', () => {
         const panels = new FlowPanels();
         document.body.appendChild(panels);
         expect(panels.shadowRoot!.querySelector('slot')).toBeTruthy();
+    });
+});
+
+describe('temas via CSS custom properties', () => {
+    it('componentes visuais usam --vf-* com os defaults da identidade atual', () => {
+        const controls = new FlowControls();
+        document.body.appendChild(controls);
+        const controlsCss = controls.shadowRoot!.querySelector('style')!.textContent!;
+        expect(controlsCss).toContain('var(--vf-surface, #FAFAF7)');
+        expect(controlsCss).toContain('var(--vf-ink, #1D2530)');
+        expect(controlsCss).toContain('var(--vf-accent, #E38B29)');
+
+        const panels = new FlowPanels();
+        document.body.appendChild(panels);
+        const panelsCss = panels.shadowRoot!.querySelector('style')!.textContent!;
+        expect(panelsCss).toContain('var(--vf-surface, #FAFAF7)');
+        expect(panelsCss).toContain('var(--vf-font, ui-monospace');
+
+        const toolbar = new FlowNodeToolbar();
+        document.body.appendChild(toolbar);
+        const toolbarCss = toolbar.shadowRoot!.querySelector('style')!.textContent!;
+        expect(toolbarCss).toContain('var(--vf-ink, #1D2530)');
+        expect(toolbarCss).toContain('var(--vf-accent, #E38B29)');
+    });
+
+    it('MiniMap e Background aceitam tema via variáveis', () => {
+        const mini = new FlowMiniMap();
+        document.body.appendChild(mini);
+        const miniCss = mini.shadowRoot!.querySelector('style')!.textContent!;
+        expect(miniCss).toContain('var(--vf-node-color, #1D2530)');
+        expect(miniCss).toContain('.node.selected { background: var(--vf-selected-color, #E38B29); }');
+
+        const chart = createChart();
+        const bg = new FlowBackground();
+        chart.wrapper.appendChild(bg);
+        const pattern = bg.shadowRoot!.querySelector('.pattern') as HTMLElement;
+        expect(pattern.style.backgroundImage).toContain('var(--vf-background-color, rgba(29, 37, 48, 0.35))');
+    });
+
+    it('config theme aplica --vf-* no host do diagrama', () => {
+        const chart = new FlowChart({
+            nodes: JSON.parse(JSON.stringify(nodes)),
+            edges: [],
+            theme: { ink: '#0f172a', '--vf-accent': '#2563eb' },
+        });
+        document.body.appendChild(chart);
+        expect(chart.style.getPropertyValue('--vf-ink')).toBe('#0f172a');
+        expect(chart.style.getPropertyValue('--vf-accent')).toBe('#2563eb');
     });
 });
 

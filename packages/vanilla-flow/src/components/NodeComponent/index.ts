@@ -44,11 +44,17 @@ export class NodeComponent extends HTMLElement {
     private resizeStartHeight: number = 0;
     private resizerElement!: HTMLElement;
     private readonly shadow: ShadowRoot;
+    // listeners do window com identidade estável: bind() a cada chamada
+    // fazia removeEventListener não remover nada (vazamento a cada drag)
+    private readonly onWindowMouseMove: EventListener;
+    private readonly onWindowMouseUp: EventListener;
 
     constructor(props: NodeProps) {
         super();
         this.id = props.id + "";
         this.shadow = this.attachShadow({ mode: 'open' });
+        this.onWindowMouseMove = this.onMouseMove.bind(this);
+        this.onWindowMouseUp = this.onMouseUp.bind(this);
         this.props = props;
         this.setPosition(props.x, props.y);
         this.render();
@@ -140,12 +146,12 @@ export class NodeComponent extends HTMLElement {
 
                 }
                 :host(.active) {
-                    border: 1px solid #e38c29;
+                    border: 1px solid var(--vf-accent, #e38c29);
                     z-index: 100;
                     ${this.props.nodeActiveCss || ''}
                 }
                 :host(.selected) {
-                    outline: 2px dashed #e38c29;
+                    outline: 2px dashed var(--vf-accent, #e38c29);
                     outline-offset: 3px;
                 }
                 .resizer {
@@ -156,7 +162,7 @@ export class NodeComponent extends HTMLElement {
                     width: 12px;
                     height: 12px;
                     cursor: nwse-resize;
-                    background-color: #e38c29;
+                    background-color: var(--vf-accent, #e38c29);
                     border-radius: 2px;
                     z-index: 2;
                 }
@@ -196,7 +202,7 @@ export class NodeComponent extends HTMLElement {
                 }
                 .output {
                     pointer-events: all;
-                    background-color: #e38b29;
+                    background-color: var(--vf-accent, #e38b29);
                     width: 12px;
                     height: 12px;
                     border-radius: 100%;
@@ -238,8 +244,8 @@ export class NodeComponent extends HTMLElement {
             this.resizeStartY = event.clientY;
             this.resizeStartWidth = this.offsetWidth || this.props.width || 100;
             this.resizeStartHeight = this.offsetHeight || this.props.height || 40;
-            window.addEventListener('mousemove', this.onMouseMove.bind(this));
-            window.addEventListener('mouseup', this.onMouseUp.bind(this));
+            window.addEventListener('mousemove', this.onWindowMouseMove);
+            window.addEventListener('mouseup', this.onWindowMouseUp);
             return;
         }
 
@@ -252,8 +258,8 @@ export class NodeComponent extends HTMLElement {
         this.initialNodeX = this.props.x;
         this.initialNodeY = this.props.y;
 
-        window.addEventListener('mousemove', this.onMouseMove.bind(this));
-        window.addEventListener('mouseup', this.onMouseUp.bind(this));
+        window.addEventListener('mousemove', this.onWindowMouseMove);
+        window.addEventListener('mouseup', this.onWindowMouseUp);
 
         if (this.props.flowChart) {
             this.props.flowChart.notifyNodeDragging(true);
@@ -292,8 +298,8 @@ export class NodeComponent extends HTMLElement {
     private onMouseUp(event: MouseEvent) {
         if (this.isResizing) {
             this.isResizing = false;
-            window.removeEventListener('mousemove', this.onMouseMove.bind(this));
-            window.removeEventListener('mouseup', this.onMouseUp.bind(this));
+            window.removeEventListener('mousemove', this.onWindowMouseMove);
+            window.removeEventListener('mouseup', this.onWindowMouseUp);
             this.props.flowChart?.dispatchEvent(new CustomEvent('nodeResizeEnd', { bubbles: true, composed: true, detail: { node: this } }));
             return;
         }
@@ -305,8 +311,8 @@ export class NodeComponent extends HTMLElement {
         this.initialNodeY = 0;
         this.initialX = 0;
         this.initialY = 0;
-        window.removeEventListener('mousemove', this.onMouseMove.bind(this));
-        window.removeEventListener('mouseup', this.onMouseUp.bind(this));
+        window.removeEventListener('mousemove', this.onWindowMouseMove);
+        window.removeEventListener('mouseup', this.onWindowMouseUp);
         this.props.flowChart?.dispatchEvent(new CustomEvent('nodeDragEnd', { bubbles: true, composed: true, detail: { node: this } }));
     }
 

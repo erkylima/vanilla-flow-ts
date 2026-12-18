@@ -19,12 +19,12 @@ export class FlowPanels extends HTMLElement {
                 align-items: center;
                 gap: 8px;
                 padding: 8px 12px;
-                background: #FAFAF7;
-                border: 1px solid #1D2530;
+                background: var(--vf-surface, #FAFAF7);
+                border: 1px solid var(--vf-ink, #1D2530);
                 border-radius: 6px;
-                box-shadow: 0 1px 4px rgba(29, 37, 48, 0.18);
-                color: #1D2530;
-                font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                box-shadow: var(--vf-shadow, 0 1px 4px rgba(29, 37, 48, 0.18));
+                color: var(--vf-ink, #1D2530);
+                font: 12px/1.4 var(--vf-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
                 pointer-events: auto;
             }
             ::slotted(*) { pointer-events: auto; }

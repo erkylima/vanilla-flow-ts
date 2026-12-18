@@ -11,8 +11,12 @@ export interface MiniMapOptions {
     position?: MiniMapPosition;
 }
 
-const SYNC_EVENTS = ['move', 'moveEnd', 'wheel', 'touchmove', 'nodeDrag', 'selectionChange'];
+const SYNC_EVENTS = ['move', 'moveEnd', 'wheel', 'touchmove', 'viewportChange', 'nodeDrag', 'nodeResizeEnd', 'selectionChange', 'nodesChange'];
 const PAD = 8;
+
+const DEFAULT_NODE_COLOR = '#1D2530';
+const DEFAULT_SELECTED_COLOR = '#E38B29';
+const DEFAULT_MAP_BACKGROUND = '#FAFAF7';
 
 export class FlowMiniMap extends HTMLElement {
     static observedAttributes = ['position'];
@@ -50,19 +54,20 @@ export class FlowMiniMap extends HTMLElement {
         style.textContent = `
             :host {
                 display: block;
-                border: 1px solid #1D2530;
+                border: 1px solid var(--vf-ink, #1D2530);
                 border-radius: 6px;
                 overflow: hidden;
                 background: var(--vf-map-background, #FAFAF7);
-                box-shadow: 0 1px 4px rgba(29, 37, 48, 0.18);
-                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                box-shadow: var(--vf-shadow, 0 1px 4px rgba(29, 37, 48, 0.18));
+                font-family: var(--vf-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
             }
             .map { position: relative; width: 100%; height: 100%; cursor: pointer; }
-            .node { position: absolute; border-radius: 2px; background: #1D2530; }
+            .node { position: absolute; border-radius: 2px; background: var(--vf-node-color, #1D2530); }
+            .node.selected { background: var(--vf-selected-color, #E38B29); }
             .viewport {
                 position: absolute;
-                border: 1.5px solid #E38B29;
-                background: rgba(227, 139, 41, 0.12);
+                border: 1.5px solid var(--vf-selected-color, #E38B29);
+                background: var(--vf-selected-bg, rgba(227, 139, 41, 0.12));
                 pointer-events: none;
             }
         `;
@@ -157,7 +162,13 @@ export class FlowMiniMap extends HTMLElement {
             el.style.top = `${PAD + (node.props.y - bounds.y) * scale}px`;
             el.style.width = `${w}px`;
             el.style.height = `${h}px`;
-            el.style.backgroundColor = selected.has(node) ? this.selectedColor : this.nodeColor;
+            const isSelected = selected.has(node);
+            // sem valor explícito a cor vem das classes (tema via --vf-*);
+            // um inline style sempre sobrescreveria as variáveis
+            el.style.backgroundColor = isSelected
+                ? (this.selectedColor === DEFAULT_SELECTED_COLOR ? '' : this.selectedColor)
+                : (this.nodeColor === DEFAULT_NODE_COLOR ? '' : this.nodeColor);
+            el.classList.toggle('selected', isSelected);
         });
 
         const vp = chart.getViewport();
@@ -195,7 +206,8 @@ export class FlowMiniMap extends HTMLElement {
 
     private applyStyles(): void {
         this.style.position = 'absolute';
-        this.style.background = this.mapBackground;
+        // o fundo vem do :host (tema via --vf-map-background) salvo valor explícito
+        this.style.background = this.mapBackground === DEFAULT_MAP_BACKGROUND ? '' : this.mapBackground;
         this.style.width = `${this.width}px`;
         this.style.height = `${this.height}px`;
         this.style.zIndex = '10';

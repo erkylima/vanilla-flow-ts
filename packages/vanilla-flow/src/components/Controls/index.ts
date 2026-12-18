@@ -57,10 +57,10 @@ export class FlowControls extends HTMLElement {
                 gap: 4px;
                 flex-direction: var(--vf-controls-direction, row);
                 padding: 4px;
-                background: #FAFAF7;
-                border: 1px solid #1D2530;
+                background: var(--vf-surface, #FAFAF7);
+                border: 1px solid var(--vf-ink, #1D2530);
                 border-radius: 6px;
-                box-shadow: 0 1px 4px rgba(29, 37, 48, 0.18);
+                box-shadow: var(--vf-shadow, 0 1px 4px rgba(29, 37, 48, 0.18));
             }
             button {
                 width: 28px;
@@ -70,13 +70,13 @@ export class FlowControls extends HTMLElement {
                 justify-content: center;
                 border: none;
                 background: transparent;
-                color: #1D2530;
+                color: var(--vf-ink, #1D2530);
                 border-radius: 4px;
                 cursor: pointer;
                 padding: 0;
             }
-            button:hover { background: rgba(29, 37, 48, 0.08); }
-            button.active { background: #E38B29; color: #FAFAF7; }
+            button:hover { background: var(--vf-hover-bg, rgba(29, 37, 48, 0.08)); }
+            button.active { background: var(--vf-accent, #E38B29); color: var(--vf-surface, #FAFAF7); }
             svg { width: 18px; height: 18px; }
         `;
         this.shadow.appendChild(style);
@@ -121,10 +121,13 @@ export class FlowControls extends HTMLElement {
         this.locked = !this.locked;
         lockBtn.classList.toggle('active', this.locked);
         lockBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${this.locked ? ICONS.lock : ICONS.unlock}</svg>`;
-        lockBtn.title = this.locked ? 'Desbloquear interações' : 'Bloquear interações';
+        const label = this.locked ? 'Desbloquear interações' : 'Bloquear interações';
+        lockBtn.title = label;
+        lockBtn.setAttribute('aria-label', label);
         if (!this.chart) return;
         // bloquear o diagrama; os controles seguem clicáveis porque reativam pointer-events
         this.chart.wrapper.style.pointerEvents = this.locked ? 'none' : '';
+        this.chart.locked = this.locked;
     }
 
     private applyStyles(): void {

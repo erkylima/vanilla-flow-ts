@@ -190,6 +190,52 @@ describe('API imperativa — viewport', () => {
     });
 });
 
+describe('eventos estruturais e de viewport', () => {
+    it('dispara nodesChange no CRUD de nodes', () => {
+        const chart = createChart();
+        const received: string[] = [];
+        chart.addEventListener('nodesChange', () => received.push('nodesChange'));
+        chart.addNode({ id: 10, x: 10, y: 10, inputs: 0, outputs: 0 });
+        chart.updateNode(10, { x: 50 });
+        chart.deleteNode(10);
+        expect(received).toEqual(['nodesChange', 'nodesChange', 'nodesChange']);
+    });
+
+    it('deleteNode de node selecionado dispara selectionChange', () => {
+        const chart = createChart();
+        const received: string[] = [];
+        chart.addEventListener('selectionChange', () => received.push('selectionChange'));
+        chart.selectNodes([1]);
+        received.length = 0;
+        chart.deleteNode(1);
+        expect(received).toEqual(['selectionChange']);
+        expect(chart.getSelection().nodes).toHaveLength(0);
+    });
+
+    it('dispara viewportChange em mudanças de viewport (setViewport e zoom)', () => {
+        const chart = createChart();
+        const received: string[] = [];
+        chart.addEventListener('viewportChange', () => received.push('viewportChange'));
+        chart.setViewport({ zoom: 1.5 });
+        chart.zoomIn();
+        chart.zoomTo(1);
+        expect(received).toEqual(['viewportChange', 'viewportChange', 'viewportChange']);
+    });
+
+    it('wheel no wrapper dispara viewportChange', () => {
+        const chart = createChart();
+        const received: string[] = [];
+        chart.addEventListener('viewportChange', () => received.push('viewportChange'));
+        const wheel = new Event('wheel', { bubbles: true, cancelable: true }) as any;
+        Object.defineProperty(wheel, 'deltaY', { value: -100 });
+        Object.defineProperty(wheel, 'offsetX', { value: 100 });
+        Object.defineProperty(wheel, 'offsetY', { value: 100 });
+        chart.wrapper.dispatchEvent(wheel);
+        expect(chart.getViewport().zoom).toBeCloseTo(1.1);
+        expect(received).toEqual(['viewportChange']);
+    });
+});
+
 describe('eventos padronizados', () => {
     it('dispara connect com onConnect ao arrastar conexão', () => {
         const onConnect = vi.fn();

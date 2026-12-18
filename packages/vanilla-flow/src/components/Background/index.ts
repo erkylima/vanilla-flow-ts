@@ -9,13 +9,13 @@ export interface BackgroundOptions {
     thickness?: number;
 }
 
-const SYNC_EVENTS = ['move', 'moveEnd', 'wheel', 'touchmove'];
+const SYNC_EVENTS = ['move', 'moveEnd', 'wheel', 'touchmove', 'viewportChange'];
 
 export class FlowBackground extends HTMLElement {
     static observedAttributes = ['type', 'color', 'size', 'thickness'];
 
     public type: BackgroundType = 'dots';
-    public color: string = 'rgba(29, 37, 48, 0.35)';
+    public color: string = 'var(--vf-background-color, rgba(29, 37, 48, 0.35))';
     public size: number = 30;
     public thickness: number = 1;
 
@@ -77,8 +77,19 @@ export class FlowBackground extends HTMLElement {
 
     private syncPosition(): void {
         if (!this.chart) return;
-        const { x, y } = this.chart.getViewport();
+        const { x, y, zoom } = this.chart.getViewport();
         this.pattern.style.backgroundPosition = `${x}px ${y}px`;
+        // o padrão escala com o zoom, como no React Flow
+        this.pattern.style.backgroundSize = this.backgroundSizeCss(zoom);
+    }
+
+    private backgroundSizeCss(zoom: number): string {
+        const size = Math.max(4, this.size) * Math.max(0.01, zoom);
+        if (this.type === 'dots' || this.type === 'lines') {
+            return `${size}px ${size}px`;
+        }
+        const major = size * 5;
+        return `${major}px ${major}px, ${major}px ${major}px, ${size}px ${size}px, ${size}px ${size}px`;
     }
 
     private applyPattern(): void {

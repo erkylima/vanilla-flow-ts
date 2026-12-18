@@ -82,6 +82,7 @@ document.body.appendChild(chart);</pre>
               <tr><td><code>snapToGrid</code></td><td>boolean</td><td>não</td><td>alinha o arrasto ao grid</td></tr>
               <tr><td><code>snapGrid</code></td><td>[number, number]</td><td>não</td><td>tamanho do grid em pixels (padrão 20×20)</td></tr>
               <tr><td><code>background</code></td><td>'dots' \| 'lines' \| 'grid' \| false \| options</td><td>não</td><td>padrão de fundo do diagrama (padrão: pontos)</td></tr>
+              <tr><td><code>theme</code></td><td>Record&lt;string, string&gt;</td><td>não</td><td>variáveis <code>--vf-*</code> aplicadas ao diagrama (ver <a href="#temas">Temas</a>)</td></tr>
             </tbody>
           </table>
 
@@ -165,8 +166,8 @@ chart.deleteNode(3);</pre>
           <p>O diagrama dispara CustomEvents que borbulham pelo DOM — use <code>addEventListener</code> para ouvir:</p>
           <pre class="code">chart.addEventListener('connect', (e) =&gt; console.log(e.detail));
 // também: connectStart, connectEnd, reconnect,
-// moveStart, move, moveEnd,
-// nodeDragStart, nodeDrag, nodeDragEnd, nodeResizeEnd,
+// moveStart, move, moveEnd, viewportChange,
+// nodeDragStart, nodeDrag, nodeDragEnd, nodeResizeEnd, nodesChange,
 // edgeSelect, selectionChange</pre>
 
           <h2 id="interacao">Interações e seleção</h2>
@@ -208,10 +209,10 @@ chart.wrapper.appendChild(new FlowPanels());
 chart.wrapper.appendChild(new FlowNodeToolbar());</pre>
 
           <h3 id="background">Background</h3>
-          <p>Padrão de fundo <code>dots</code>, <code>lines</code> ou <code>grid</code>, que acompanha o pan do diagrama. Declarativo pela config <code>background</code> (aceita também as opções <code>color</code>, <code>size</code> e <code>thickness</code>) ou pelo elemento <code>FlowBackground</code> com atributos <code>type</code>, <code>color</code>, <code>size</code> e <code>thickness</code>.</p>
+          <p>Padrão de fundo <code>dots</code>, <code>lines</code> ou <code>grid</code>, que acompanha o pan <em>e o zoom</em> do diagrama — o padrão escala junto com o diagrama. Declarativo pela config <code>background</code> (aceita também as opções <code>color</code>, <code>size</code> e <code>thickness</code>) ou pelo elemento <code>FlowBackground</code> com atributos <code>type</code>, <code>color</code>, <code>size</code> e <code>thickness</code>.</p>
 
           <h3 id="minimap">MiniMap</h3>
-          <p>Miniatura do diagrama com o retângulo do viewport atual. Atualiza ao mover, zoomar e arrastar nodes; clicar (ou arrastar) na miniatura reposiciona o diagrama.</p>
+          <p>Miniatura do diagrama com o retângulo do viewport atual. Atualiza ao mover, zoomar, arrastar ou redimensionar nodes e ao adicionar/remover nodes programaticamente; clicar (ou arrastar) na miniatura reposiciona o diagrama.</p>
           <table>
             <thead><tr><th>Opção</th><th>Padrão</th><th>Descrição</th></tr></thead>
             <tbody>
@@ -223,7 +224,7 @@ chart.wrapper.appendChild(new FlowNodeToolbar());</pre>
           </table>
 
           <h3 id="controls">Controls</h3>
-          <p>Barra de botões com zoom in, zoom out, ajustar à tela e bloquear interações (o lock desativa pan, arrasto e zoom do diagrama).</p>
+          <p>Barra de botões com zoom in, zoom out, ajustar à tela e bloquear interações (o lock desativa pan, arrasto, zoom <em>e o teclado</em> do diagrama).</p>
           <table>
             <thead><tr><th>Opção</th><th>Padrão</th><th>Descrição</th></tr></thead>
             <tbody>
@@ -264,6 +265,35 @@ chart.wrapper.appendChild(toolbar);</pre>
   flowCss: 'background-color: #FAFAF7;',
 };</pre>
           <p>O <code>iconCss</code> de cada node funciona junto com bibliotecas de ícone importadas via <code>cssImports</code>, como o Font Awesome.</p>
+          <h3 id="tema-componentes">Tema dos componentes visuais</h3>
+          <p>Os componentes visuais (Background, MiniMap, Controls, Panels e NodeToolbar) e o accent do diagrama (marquee, alça de resize, destaque de seleção) aceitam tema por CSS custom properties. Defina as variáveis na raiz do documento, no elemento <code>flow-chart</code> — ou direto pela config <code>theme</code> (chaves sem prefixo ganham o prefixo <code>--vf-</code>):</p>
+          <pre class="code">const chart = new FlowChart({
+  nodes: [/* ... */],
+  edges: [],
+  theme: {
+    ink: '#101828',        // texto e bordas
+    accent: '#2563eb',     // seleção, handles, marquee
+    surface: '#ffffff',    // fundo de bars e painéis
+    font: 'Inter, sans-serif',
+  },
+});</pre>
+          <table>
+            <thead><tr><th>Variável</th><th>Default</th><th>Descrição</th></tr></thead>
+            <tbody>
+              <tr><td><code>--vf-surface</code></td><td>#FAFAF7</td><td>fundo de bars (Controls) e painéis</td></tr>
+              <tr><td><code>--vf-ink</code></td><td>#1D2530</td><td>texto, bordas e fundo da NodeToolbar</td></tr>
+              <tr><td><code>--vf-accent</code></td><td>#E38B29</td><td>acento: seleção, marquee, resizer e handles</td></tr>
+              <tr><td><code>--vf-hover-bg</code></td><td>rgba(29, 37, 48, 0.08)</td><td>fundo de hover dos botões</td></tr>
+              <tr><td><code>--vf-shadow</code></td><td>0 1px 4px rgba(29, 37, 48, 0.18)</td><td>sombra leve dos componentes</td></tr>
+              <tr><td><code>--vf-shadow-strong</code></td><td>0 2px 8px rgba(29, 37, 48, 0.35)</td><td>sombra forte (NodeToolbar)</td></tr>
+              <tr><td><code>--vf-font</code></td><td>ui-monospace, …</td><td>fonte dos componentes</td></tr>
+              <tr><td><code>--vf-background-color</code></td><td>rgba(29, 37, 48, 0.35)</td><td>cor do padrão de fundo</td></tr>
+              <tr><td><code>--vf-node-color</code> / <code>--vf-selected-color</code></td><td>#1D2530 / #E38B29</td><td>cores dos nodes no MiniMap (e o retângulo do viewport)</td></tr>
+              <tr><td><code>--vf-map-background</code></td><td>#FAFAF7</td><td>fundo do MiniMap</td></tr>
+              <tr><td><code>--vf-selected-bg</code> / <code>--vf-marquee-bg</code></td><td>rgba(227, 139, 41, 0.12) / rgba(227, 140, 41, 0.08)</td><td>preenchimento do retângulo do MiniMap e do marquee</td></tr>
+            </tbody>
+          </table>
+          <p>As opções de construtor (<code>color</code> do Background, <code>nodeColor</code> etc. do MiniMap) continuam existindo e sobrescreem o tema quando usadas.</p>
 
           <h2 id="exemplo">Exemplo vivo</h2>
           <p>Um diagrama rodando agora, exatamente com os valores da seção Temas:</p>
