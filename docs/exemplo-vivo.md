@@ -30,3 +30,13 @@ const exampleConfig: FlowChartConfig = {
 const chart = new FlowChart(exampleConfig);
 document.body.appendChild(chart);
 ```
+
+## Outros demos ao vivo do site
+
+O mesmo componente `LiveDemo` deste site renderiza os outros diagramas da
+documentação — cada recipe tem o seu:
+
+- [Microsserviços AWS](./recipes/microsservicos-aws.md) — nodes com ícone e dados por serviço.
+- [Processamento batch](./recipes/batch-processing.md) — pipeline linear de estágios.
+- [Micro frontends](./recipes/microfrontends.md) — fan-out de um gateway com duas portas.
+- [Componentes visuais](./componentes-visuais.md) — o diagrama com MiniMap, Controls, Panels e NodeToolbar.

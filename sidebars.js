@@ -17,6 +17,15 @@ const sidebars = {
     'componentes-visuais',
     'temas',
     'exemplo-vivo',
+    {
+      type: 'category',
+      label: 'Recipes de reúso',
+      items: [
+        'recipes/microsservicos-aws',
+        'recipes/batch-processing',
+        'recipes/microfrontends',
+      ],
+    },
   ],
 };
 

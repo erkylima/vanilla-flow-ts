@@ -22,3 +22,23 @@ Tudo que o `FlowChart` aceita está no objeto de configuração:
 | `theme` | `Record<string, string>` | não | variáveis `--vf-*` aplicadas ao diagrama (ver [Temas](./temas.md)) |
 
 Detalhes de cada grupo nas páginas a seguir: [Nodes](./nodes.md), [Arestas](./arestas.md), [Callbacks e dados](./callbacks.md), [Interações](./interacoes.md) e [Temas](./temas.md).
+
+## Gotchas da configuração
+
+- **`onNodeClick` é clique duplo**: o callback dispara no `dblclick` do node
+  (o clique simples seleciona). O `onEdgeClick` dispara no clique simples.
+- **`cssImports` vai para o `document.head`**: cada URL vira um `<link>`
+  global — use para bibliotecas de ícone/fontes compartilhadas por todos os
+  nodes. O `cssImports` por node vira `@import` dentro do Shadow DOM do node.
+- **`background` desligado ≠ sem padrão**: sem a propriedade (ou com
+  `false`), o wrapper renderiza um padrão de pontos embutido que escala com
+  o zoom. Para um fundo totalmente limpo, combine
+  `background: false` com `flowCss: 'background-image: none;'`.
+- **`theme` sem prefixo**: chaves como `accent` viram `--vf-accent`; já o
+  `--vf-` explícito passa direto. Ver [Temas](./temas.md).
+- **`edgeCss` é um `CSSStyleSheet`** (não string): construa com
+  `new CSSStyleSheet()` e `insertRule`, ou use o padrão de cores das arestas
+  via tema.
+- **Índices de edges são 1-based** (`startNodeIndex: 1` = primeiro node da
+  lista) e os alvos de porta também (`outputTarget: 1` = primeira porta). Na
+  API imperativa as handles são 0-based.

@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react';
-import type { FlowChartConfig } from 'vanilla-flow';
+import type { FlowChartConfig, NodeComponent } from 'vanilla-flow';
 
-type LiveDemoProps = {
-  /** 'tema' reproduz o exemplo da seção Temas; 'componentes' monta o exemplo de componentes visuais */
-  variant: 'tema' | 'componentes';
-};
+export type LiveDemoVariant = 'tema' | 'componentes' | 'aws' | 'batch' | 'microfrontends';
+
+const AWS_NODE_CSS = 'background-color: #fff; border: 1px solid #1D2530; width: 140px;';
+const AWS_HEADER_CSS = 'background-color: #171E26; color: #FAFAF7; font-size: 12px;';
+
+const awsIcon = (file: string, label: string) =>
+  `<div style="display: flex; flex-direction: column; align-items: center;"><img src="/img/${file}" height="50" alt="${label}"/><span>${label}</span></div>`;
 
 const temaConfig: FlowChartConfig = {
   nodes: [
@@ -16,8 +19,8 @@ const temaConfig: FlowChartConfig = {
     { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
     { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
   ],
-  nodeCss: 'background-color: #fff; border: 1px solid #1D2530; width: 120px;',
-  headerCss: 'background-color: #171E26; color: #FAFAF7; font-size: 12px;',
+  nodeCss: AWS_NODE_CSS,
+  headerCss: AWS_HEADER_CSS,
 };
 
 const componentesConfig: FlowChartConfig = {
@@ -34,11 +37,96 @@ const componentesConfig: FlowChartConfig = {
     { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
   ],
   background: 'grid',
-  nodeCss: 'background-color: #fff; border: 1px solid #1D2530; width: 140px;',
-  headerCss: 'background-color: #171E26; color: #FAFAF7; font-size: 12px;',
+  nodeCss: AWS_NODE_CSS,
+  headerCss: AWS_HEADER_CSS,
 };
 
-export default function LiveDemo({ variant }: LiveDemoProps) {
+// Arquitetura de microsserviços AWS — portada do demo antigo
+const awsConfig: FlowChartConfig = {
+  nodes: [
+    {
+      id: 1, x: 100, y: 200, inputs: 0, outputs: 1,
+      content: awsIcon('aws-cloudfront-icon.jpeg', 'Aplicação React'),
+      data: { auth: true, connection_interface: 'arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_aBcDeFGHi' },
+    },
+    {
+      id: 2, x: 300, y: 200, inputs: 1, outputs: 1,
+      content: awsIcon('aws-api-gateway-icon.png', 'AWS API Gateway'),
+      data: { auth: true, connection_interface: 'arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_aBcDeFGHi' },
+    },
+    {
+      id: 3, x: 500, y: 150, inputs: 1, outputs: 1,
+      content: awsIcon('aws-cognito-icon.png', 'Amazon Cognito'),
+      data: { auth: true, connection_interface: 'arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_aBcDeFGHi' },
+    },
+    {
+      id: 4, x: 700, y: 250, inputs: 1, outputs: 1,
+      content: awsIcon('aws-lambda-icon.png', 'Amazon Lambda'),
+      data: { auth: true, connection_interface: 'arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_aBcDeFGHi' },
+    },
+    {
+      id: 5, x: 950, y: 200, inputs: 1, outputs: 0,
+      content: awsIcon('aws-dynamodb-icon.png', 'Amazon DynamoDB'),
+      data: { auth: true, connection_interface: 'arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_aBcDeFGHi' },
+    },
+  ],
+  edges: [
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1 },
+  ],
+  nodeCss: AWS_NODE_CSS,
+  headerCss: AWS_HEADER_CSS,
+};
+
+// Pipeline batch em lotes — portado do demo antigo
+const batchConfig: FlowChartConfig = {
+  nodes: [
+    { id: 1, x: 100, y: 200, inputs: 0, outputs: 1, header: 'Raw Data', content: 'Amazon S3 Bucket' },
+    { id: 2, x: 300, y: 200, inputs: 1, outputs: 1, header: 'ETL Job', content: 'AWS Glue Job' },
+    { id: 3, x: 500, y: 200, inputs: 1, outputs: 1, header: 'Batch Compute', content: 'AWS Batch' },
+    { id: 4, x: 700, y: 200, inputs: 1, outputs: 1, header: 'Processed Data', content: 'Amazon S3 (Processed)' },
+    { id: 5, x: 900, y: 200, inputs: 1, outputs: 0, header: 'Warehouse', content: 'Amazon Redshift' },
+  ],
+  edges: [
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1 },
+  ],
+  nodeCss: AWS_NODE_CSS,
+  headerCss: AWS_HEADER_CSS,
+};
+
+// Composição de micro frontends — portado do demo antigo
+const microfrontendsConfig: FlowChartConfig = {
+  nodes: [
+    { id: 1, x: 100, y: 200, inputs: 0, outputs: 2, header: 'API Gateway', content: 'AWS API Gateway' },
+    { id: 2, x: 300, y: 100, inputs: 1, outputs: 1, header: 'Products Service', content: 'AWS Lambda' },
+    { id: 3, x: 300, y: 300, inputs: 1, outputs: 1, header: 'Cart Service', content: 'AWS Lambda' },
+    { id: 4, x: 500, y: 100, inputs: 1, outputs: 0, header: 'Product UI', content: 'Microfrontend A (S3/CloudFront)' },
+    { id: 5, x: 500, y: 300, inputs: 1, outputs: 0, header: 'Cart UI', content: 'Microfrontend B (S3/CloudFront)' },
+  ],
+  edges: [
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 1, endNodeIndex: 3, outputTarget: 2, inputTarget: 1 },
+    { startNodeIndex: 2, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 3, endNodeIndex: 5, outputTarget: 1, inputTarget: 1 },
+  ],
+  nodeCss: AWS_NODE_CSS,
+  headerCss: AWS_HEADER_CSS,
+};
+
+const configs: Record<LiveDemoVariant, FlowChartConfig> = {
+  tema: temaConfig,
+  componentes: componentesConfig,
+  aws: awsConfig,
+  batch: batchConfig,
+  microfrontends: microfrontendsConfig,
+};
+
+export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -54,50 +142,65 @@ export default function LiveDemo({ variant }: LiveDemoProps) {
       if (disposed || !host) return;
       const { FlowChart, FlowControls, FlowMiniMap, FlowPanels, FlowNodeToolbar } = lib;
 
-      const chart = new FlowChart(variant === 'tema' ? temaConfig : componentesConfig);
+      const chart = new FlowChart(configs[variant]);
       host.appendChild(chart);
 
-      if (variant !== 'componentes') return;
+      if (variant === 'componentes') {
+        chart.wrapper.appendChild(new FlowControls({ orientation: 'vertical' }));
+        chart.wrapper.appendChild(new FlowMiniMap());
 
-      chart.wrapper.appendChild(new FlowControls({ orientation: 'vertical' }));
-      chart.wrapper.appendChild(new FlowMiniMap());
+        const panels = new FlowPanels();
+        panels.setAttribute('position', 'top-right');
+        chart.wrapper.appendChild(panels);
 
-      const panels = new FlowPanels();
-      panels.setAttribute('position', 'top-right');
-      chart.wrapper.appendChild(panels);
+        const updatePanels = () => {
+          const selection = chart.getSelection();
+          panels.textContent =
+            selection.nodes.length > 0
+              ? `${selection.nodes.length} node(s) selecionado(s)`
+              : 'selecione um node';
+        };
+        updatePanels();
+        chart.addEventListener('selectionChange', updatePanels);
 
-      const updatePanels = () => {
-        const selection = chart.getSelection();
-        panels.textContent =
-          selection.nodes.length > 0
-            ? `${selection.nodes.length} node(s) selecionado(s)`
-            : 'selecione um node';
-      };
-      updatePanels();
-      chart.addEventListener('selectionChange', updatePanels);
-
-      const toolbar = new FlowNodeToolbar();
-      toolbar.innerHTML =
-        '<button data-action="duplicate">Duplicar</button>' +
-        '<button data-action="remove">Remover</button>';
-      toolbar.addEventListener('click', (event) => {
-        const action = (event.target as HTMLElement).closest('button')?.dataset.action;
-        const selection = chart.getSelection().nodes;
-        if (!action || selection.length === 0) return;
-        if (action === 'remove') {
-          chart.deleteSelection();
-          return;
-        }
-        selection.forEach((node) => {
-          chart.addNode({
-            ...node.props,
-            id: Date.now() + Math.floor(Math.random() * 1e6),
-            x: node.props.x + 40,
-            y: node.props.y + 40,
+        const toolbar = new FlowNodeToolbar();
+        toolbar.innerHTML =
+          '<button data-action="duplicate">Duplicar</button>' +
+          '<button data-action="remove">Remover</button>';
+        toolbar.addEventListener('click', (event) => {
+          const action = (event.target as HTMLElement).closest('button')?.dataset.action;
+          const selection = chart.getSelection().nodes;
+          if (!action || selection.length === 0) return;
+          if (action === 'remove') {
+            chart.deleteSelection();
+            return;
+          }
+          selection.forEach((node) => {
+            chart.addNode({
+              ...node.props,
+              id: Date.now() + Math.floor(Math.random() * 1e6),
+              x: node.props.x + 40,
+              y: node.props.y + 40,
+            });
           });
         });
-      });
-      chart.wrapper.appendChild(toolbar);
+        chart.wrapper.appendChild(toolbar);
+        return;
+      }
+
+      if (variant === 'aws') {
+        // onNodeClick dispara no clique duplo (ver docs/callbacks.md)
+        const panels = new FlowPanels();
+        panels.setAttribute('position', 'top-right');
+        chart.wrapper.appendChild(panels);
+        panels.textContent = 'clique duplo em um node para ver os dados';
+
+        chart.onNodeClick = (node: NodeComponent) => {
+          const label = node.props.header ?? String(node.props.content ?? '').replace(/<[^>]+>/g, '').trim();
+          const keys = Object.keys(node.props.data ?? {});
+          panels.textContent = `${label}${keys.length ? ` · ${keys.join(', ')}` : ''}`;
+        };
+      }
     });
 
     return () => {

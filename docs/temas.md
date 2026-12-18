@@ -12,7 +12,11 @@ const config = {
 };
 ```
 
-O `iconCss` de cada node funciona junto com bibliotecas de ícone importadas via `cssImports`, como o Font Awesome.
+O `iconCss` de cada node funciona junto com bibliotecas de ícone importadas
+via `cssImports`, como o Font Awesome — mas lembre que o componente não
+renderiza um elemento de ícone próprio: o `iconCss` estiliza a classe `icon`
+que você coloca no `content` (ex.: `<i class="fa fa-database icon">`). O
+detalhe e o padrão completo estão em [Nodes](./nodes.md).
 
 ## Tema dos componentes visuais
 
