@@ -104,6 +104,23 @@ const config = {
             ],
           },
           {
+            title: 'Recipes',
+            items: [
+              {
+                label: 'Microsserviços AWS',
+                href: '/docs/recipes/microsservicos-aws',
+              },
+              {
+                label: 'Processamento batch',
+                href: '/docs/recipes/batch-processing',
+              },
+              {
+                label: 'Micro frontends',
+                href: '/docs/recipes/microfrontends',
+              },
+            ],
+          },
+          {
             title: 'Mais',
             items: [
               {

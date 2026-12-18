@@ -40,6 +40,26 @@ export default function Home(): JSX.Element {
             Diagrama vanilla-flow rodando no site — Web Components puros, sem framework.
           </p>
         </section>
+
+        <section className="vf-section">
+          <h2>Recipes de reúso</h2>
+          <p>
+            Padrões de diagrama prontos para adaptar ao seu domínio — cada
+            recipe traz a configuração completa, as decisões de layout e um
+            demo ao vivo.
+          </p>
+          <div className="vf-actions">
+            <Link className="button button--secondary button--lg" to="/docs/recipes/microsservicos-aws">
+              Microsserviços AWS
+            </Link>
+            <Link className="button button--secondary button--lg" to="/docs/recipes/batch-processing">
+              Processamento batch
+            </Link>
+            <Link className="button button--secondary button--lg" to="/docs/recipes/microfrontends">
+              Micro frontends
+            </Link>
+          </div>
+        </section>
       </div>
     </Layout>
   );
