@@ -5,9 +5,11 @@ import { NodeProps } from '../interfaces/node-props';
 export class MicrofrontendsPage extends HTMLElement {
   connectedCallback() {
     this.innerHTML = `
-      <section style="padding:20px;">
-        <h2>Composição de Micro Frontends</h2>
-      </section>
+      <div class="page-head">
+        <h1>Composição de Micro Frontends</h1>
+        <p class="lede">Um shell na frente de um API Gateway roteia para serviços independentes, cada um servindo seu próprio frontend.</p>
+      </div>
+      <div class="frame demo-board" id="chart-host"></div>
     `;
 
     const baseNodes: NodeProps[] = [
@@ -30,14 +32,12 @@ export class MicrofrontendsPage extends HTMLElement {
     const config: FlowChartConfig = {
       nodes: nodesConfig,
       edges: edgesConfig,
-      nodeCss: 'background-color: #e8f5e9; width: 140px; border-radius: 4px;',
-      headerCss: 'background-color: #43a047; color: white; font-size: 13px;',
-      cssImports: [],
-      flowCss: 'background-color: #f1f8e9;'
+      nodeCss: 'background-color: #fff; border: 1px solid #1D2530; width: 140px;',
+      headerCss: 'background-color: #171E26; color: #FAFAF7; font-size: 12px;'
     };
 
     const chart = new FlowChart(config);
-    this.appendChild(chart);
+    (this.querySelector('#chart-host') as HTMLElement).appendChild(chart);
   }
 }
 

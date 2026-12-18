@@ -35,9 +35,11 @@ import cloudfront from '../assets/aws-cloudfront-icon.jpeg';
 export class MicroservicesPage extends HTMLElement {
   connectedCallback() {
     this.innerHTML = `
-      <section style="padding:20px;">
-        <h2>Arquitetura de Microsserviços AWS</h2>
-      </section>
+      <div class="page-head">
+        <h1>Arquitetura de Microsserviços AWS</h1>
+        <p class="lede">Uma aplicação React na frente de um API Gateway; Cognito autentica e Lambda executa. Clique duplo em um node abre os dados dele para edição.</p>
+      </div>
+      <div class="frame demo-board" id="chart-host"></div>
     `;
     const baseNodes: NodeProps[] = [
       {
@@ -111,14 +113,12 @@ export class MicroservicesPage extends HTMLElement {
     const config: FlowChartConfig = {
       nodes: nodesConfig,
       edges: edgesConfig,
-      nodeCss: 'background-color: #e8f0fe; width: 140px; border-radius: 10%;',
-      headerCss: 'background-color: #1976d2; color: white; font-size: 13px;',
-      cssImports: [`https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css`],
-      flowCss: 'background-color: #f5f5f5;',
+      nodeCss: 'background-color: #fff; border: 1px solid #1D2530; width: 140px;',
+      headerCss: 'background-color: #171E26; color: #FAFAF7; font-size: 12px;',
       onNodeClick: (node) => this.openModal(node)
     };
     const chart = new FlowChart(config);
-    this.appendChild(chart);
+    (this.querySelector('#chart-host') as HTMLElement).appendChild(chart);
   }
 
   // Função para gerar o HTML do modal editável
@@ -142,7 +142,7 @@ export class MicroservicesPage extends HTMLElement {
     `;
     html += `
       <div style="margin-top:12px;text-align:right;">
-        <button type="submit" style="padding:6px 18px;background:#1976d2;color:#fff;border:none;border-radius:4px;cursor:pointer;">Salvar</button>
+        <button type="submit" style="padding:6px 18px;background:#1D2530;color:#FAFAF7;border:none;border-radius:4px;cursor:pointer;">Salvar</button>
       </div>
     </form>`;
     return html;
