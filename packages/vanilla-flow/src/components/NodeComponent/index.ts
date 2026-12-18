@@ -59,11 +59,17 @@ export class NodeComponent extends HTMLElement {
     private isActive: boolean = false;
 
     connectedCallback() {
+        // classList, não className = '': o click pós-mouseup do marquee
+        // apagaria a classe 'selected' dos nodes selecionados
         addClickOutsideListener(this.shadow, () => {
-            this.className = '';
+            this.classList.remove('active');
             this.isActive = false;
         });
-        this.addEventListener('dblclick', () => { this.className = this.isActive ? '' : 'active'; this.isActive = !this.isActive; });
+        this.addEventListener('dblclick', () => {
+            const activate = !this.isActive;
+            this.classList.toggle('active', activate);
+            this.isActive = activate;
+        });
         this.addEventListener('mousedown', this.onMouseDown.bind(this));
     }
 

@@ -60,6 +60,19 @@ describe('seleção de nodes', () => {
         expect(selected.map(n => n.props.id)).toEqual([2, 3]);
     });
 
+    it('o click disparado após o mouseup do marquee não apaga a seleção', () => {
+        const chart = createChart();
+        fakeRects(chart);
+        mouse('mousedown', chart.wrapper, { button: 0, clientX: 150, clientY: 0 });
+        mouse('mousemove', chart.wrapper, { clientX: 450, clientY: 200 });
+        mouse('mouseup', window, { clientX: 450, clientY: 200 });
+        // no navegador, o clique pós-soltura borbulha até o document
+        document.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        const selected = chart.getSelection().nodes;
+        expect(selected).toHaveLength(2);
+        expect(selected.every(n => n.classList.contains('selected'))).toBe(true);
+    });
+
     it('clique simples em área vazia limpa a seleção', () => {
         const chart = createChart();
         fakeRects(chart);
