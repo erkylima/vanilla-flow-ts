@@ -44,7 +44,23 @@ export class App extends HTMLElement {
 
     const loadPage = () => {
       const hash = location.hash.replace('#', '') || 'home';
-      const render = pages[hash] ?? pages['home'];
+      const render = pages[hash];
+
+      // hash desconhecido = âncora interna da página atual (ex.: #instalacao na docs)
+      if (!render) {
+        const anchor = document.getElementById(hash);
+        if (anchor) {
+          anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        outlet.replaceChildren(pages['home']());
+        links.forEach(link =>
+          link.classList.toggle('active', link.getAttribute('href') === '#home')
+        );
+        window.scrollTo(0, 0);
+        return;
+      }
+
       outlet.replaceChildren(render());
       const active = sectionOf[hash] ?? hash;
       links.forEach(link =>
