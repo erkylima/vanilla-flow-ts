@@ -1,0 +1,41 @@
+{
+  "name": "vanilla-flow-docs",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "docusaurus": "docusaurus",
+    "dev": "npm run build:lib && docusaurus start",
+    "build": "npm run build:lib && docusaurus build",
+    "build:lib": "rm -rf ../packages/vanilla-flow/dist && tsc -p ../packages/vanilla-flow --emitDeclarationOnly && esbuild ../packages/vanilla-flow/src/public-api.ts --bundle --format=esm --outfile=../packages/vanilla-flow/dist/index.js",
+    "serve": "docusaurus serve",
+    "clear": "docusaurus clear",
+    "swizzle": "docusaurus swizzle",
+    "deploy": "docusaurus deploy"
+  },
+  "browserslist": {
+    "production": [
+      ">0.5%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 3 chrome version",
+      "last 3 firefox version",
+      "last 3 safari version"
+    ]
+  },
+  "dependencies": {
+    "@docusaurus/core": "^3",
+    "@docusaurus/preset-classic": "^3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vanilla-flow": "file:../packages/vanilla-flow"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

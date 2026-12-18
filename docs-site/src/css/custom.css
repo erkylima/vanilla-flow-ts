@@ -1,0 +1,103 @@
+/**
+ * The theme's CSS file uses Docusaurus's default CSS variables,
+ * which you can customize here. Note that CSS variables from the
+ * theme can only be overridden in this file.
+ */
+
+/* =========================================================================
+   Tema "planta técnica" — identidade do app demo:
+   papel #FAFAF7 · tinta #1D2530 · acento laranja #E38B29 · mono do sistema
+   ========================================================================= */
+
+:root {
+  /* Acento laranja como cor primária (links, estados ativos, destaque) */
+  --ifm-color-primary: #e38b29;
+  --ifm-color-primary-dark: #cc7d25;
+  --ifm-color-primary-darker: #b66f21;
+  --ifm-color-primary-darkest: #9f611d;
+  --ifm-color-primary-light: #e7973e;
+  --ifm-color-primary-lighter: #e9a254;
+  --ifm-color-primary-lightest: #edaa5e;
+
+  /* Papel como fundo e tinta como texto, como no demo */
+  --ifm-background-color: #fafaf7;
+  --ifm-background-surface-color: #fafaf7;
+  --ifm-font-color-base: #1d2530;
+  --ifm-font-color-base-inverse: #fafaf7;
+
+  /* Fonte mono do sistema em todo o site (look "planta técnica" do demo) */
+  --ifm-font-family-base: ui-monospace, SFMono-Regular, "SF Mono", Menlo,
+    Consolas, "Liberation Mono", "Courier New", monospace;
+
+  --ifm-navbar-background-color: #fafaf7;
+  --ifm-footer-background-color: #fafaf7;
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(227, 139, 41, 0.12);
+}
+
+/* Blocos de código com a linha fina da "planta técnica" */
+pre {
+  border: 1px solid #e2e2da;
+}
+
+/* Caption de exemplos ao vivo */
+.vf-caption {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: #56606b;
+}
+
+/* Frame do diagrama ao vivo — moldura de tinta sobre papel */
+.vf-demo {
+  border: 1px solid #1d2530;
+  background-color: #fafaf7;
+  height: 440px;
+}
+
+.vf-demo flow-chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* O FlowChart define width/height inline em .wrapper (98vw × 80vh,
+   pensado para o demo em tela cheia); o !important traz o diagrama
+   para dentro do container da documentação. */
+.vf-demo flow-chart .wrapper {
+  width: 100% !important;
+  height: 100% !important;
+  border: none !important;
+}
+
+/* Homepage */
+.vf-hero {
+  padding: 2.5rem 0 1.25rem;
+  text-align: center;
+}
+
+.vf-hero h1 {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.vf-lede {
+  max-width: 620px;
+  margin: 0 auto 1.5rem;
+  font-size: 1.05rem;
+  color: #56606b;
+}
+
+.vf-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.vf-section {
+  padding: 1rem 0 3rem;
+}
+
+.vf-section h2 {
+  margin-bottom: 0.5rem;
+}

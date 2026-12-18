@@ -1,0 +1,11 @@
+# Dependencies
+/node_modules
+
+# Production outputs
+/build
+
+# Docusaurus-generated files
+/.docusaurus
+
+# OS generated files
+.DS_Store
