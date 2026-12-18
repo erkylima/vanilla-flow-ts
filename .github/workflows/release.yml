@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: read
+  # OIDC do runner para o Trusted Publishing do npm (sem token de longa vida)
+  id-token: write
 
 jobs:
   publish:
@@ -31,4 +33,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - name: Publicar
+        # npm detecta o OIDC do runner (registry-url + id-token: write) e
+        # publica via Trusted Publishing — não precisa de NODE_AUTH_TOKEN
         run: npm publish -w vanilla-flow
