@@ -53,8 +53,10 @@ export class NodeComponent extends HTMLElement {
         super();
         this.id = props.id + "";
         this.shadow = this.attachShadow({ mode: 'open' });
-        this.onWindowMouseMove = this.onMouseMove.bind(this);
-        this.onWindowMouseUp = this.onMouseUp.bind(this);
+        // cast: handler de MouseEvent guardado na assinatura EventListener de
+        // addEventListener/removeEventListener (checagem contravariante de strict)
+        this.onWindowMouseMove = this.onMouseMove.bind(this) as EventListener;
+        this.onWindowMouseUp = this.onMouseUp.bind(this) as EventListener;
         this.props = props;
         this.setPosition(props.x, props.y);
         this.render();

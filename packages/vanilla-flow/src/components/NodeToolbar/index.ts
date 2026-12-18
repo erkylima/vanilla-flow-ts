@@ -28,7 +28,8 @@ export class FlowNodeToolbar extends HTMLElement {
         const style = document.createElement('style');
         style.textContent = `
             :host {
-                display: none;
+                /* sem display: a visibilidade é alternada via inline style em
+                   refresh(); um display no :host sobrescreveria o inline '' */
                 position: absolute;
                 z-index: 20;
                 pointer-events: auto;
