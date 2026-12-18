@@ -77,6 +77,11 @@ module.exports = {
 		new rspack.HtmlRspackPlugin({
 			inject: true,
 			template: "./public/index.html"
+		}),
+		new rspack.CopyRspackPlugin({
+			patterns: [
+				{ from: "public/app.css", to: "app.css" },
+			],
 		})
 	]
   };
