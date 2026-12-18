@@ -33,6 +33,4 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - name: Publicar
-        # npm detecta o OIDC do runner (registry-url + id-token: write) e
-        # publica via Trusted Publishing — não precisa de NODE_AUTH_TOKEN
         run: npm publish -w vanilla-flow
