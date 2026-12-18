@@ -7,14 +7,12 @@ on:
 
 permissions:
   contents: read
+  # OIDC do runner para o Trusted Publishing do npm (sem token de longa vida)
+  id-token: write
 
 jobs:
   publish:
     runs-on: ubuntu-latest
-    # NPM_TOKEN mora no environment `site` (mesmo lugar dos secrets AWS),
-    # não em secrets de repositório — sem o environment, NODE_AUTH_TOKEN
-    # vem vazio e o publish falha com erro de autenticação.
-    environment: site
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,6 +32,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - name: Publicar
+        # npm detecta o OIDC do runner (registry-url + id-token: write) e
+        # publica via Trusted Publishing — não precisa de NODE_AUTH_TOKEN
         run: npm publish -w vanilla-flow
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
