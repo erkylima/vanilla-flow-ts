@@ -8,15 +8,15 @@ Este projeto é uma biblioteca UI baseada em Web Components e TypeScript, projet
 
 ## Instalação
 
-Para começar a usar a biblioteca, você pode instalá-la via npm ou yarn:
+Para começar a usar a biblioteca, instale-a via npm:
 
-`npm install vanilla-flow-ts` ou `yarn add vanilla-flow-ts`
+`npm install vanilla-flow`
 
 ## Uso
 
 Após a instalação, você pode importar os componentes desejados em seu projeto e começar a usá-los. Por exemplo:
 ```typescript
-import { FlowChart, FlowChartConfig } from "vanilla-flow-ts";
+import { FlowChart, FlowChartConfig } from "vanilla-flow";
 
 const nodesConfig = [
     { id: 1, x: 200, y: 160, inputs: 0, outputs: 2 },
@@ -67,29 +67,45 @@ cd vanilla-flow-ts
 
 3. Instale as dependências:
 
-yarn install
+npm install
 
 4. Inicie o ambiente de desenvolvimento:
 
-yarn dev
+npm run dev
 
 Este comando iniciará um servidor de desenvolvimento local e abrirá automaticamente o seu navegador padrão com a aplicação em execução.
 
+## Estrutura do projeto
+
+- `packages/vanilla-flow/` — a biblioteca (publicada no npm como `vanilla-flow`)
+- `src/` — aplicação demo que consome a biblioteca
+- O repositório usa npm workspaces: o demo importa `vanilla-flow` e o rspack resolve direto do código-fonte durante o desenvolvimento
+
+## Testes
+
+A biblioteca possui testes unitários com Vitest e jsdom:
+
+`npm test` para rodar uma vez, ou `npm run test:watch` no modo watch.
+
 ## Build
 
-Para construir a biblioteca para produção, execute o seguinte comando:
+Para construir o demo (raiz do repositório):
 
-yarn build
+`npm run build`
 
-Isso criará uma versão otimizada da biblioteca na pasta `dist`, pronta para ser utilizada em produção.
+Para construir a biblioteca (saída em `packages/vanilla-flow/dist/`):
+
+`npm run build:lib`
 
 ## Contribuindo
 
 Contribuições são bem-vindas! Sinta-se à vontade para abrir problemas (issues) ou enviar pull requests com melhorias.
 
-Para publicar, é necessário executar os comandos:
+Para publicar a biblioteca no npm, execute na raiz do repositório:
 
-yarn build
+`npm publish -w vanilla-flow`
+
+O comando limpa o `dist/`, reconstrói a biblioteca e publica (definido no `prepublishOnly`).
 
 ## Licença
 

@@ -12,7 +12,12 @@ module.exports = {
 	mode:'development',
 	devtool: "source-map",
 	resolve: {
-		extensions: ["...", ".ts", ".tsx", ".js",".css"]
+		extensions: ["...", ".ts", ".tsx", ".js",".css"],
+		alias: {
+			// Em desenvolvimento o demo compila a lib direto do fonte;
+			// o pacote publicado usa dist/ via "exports" do package.json.
+			"vanilla-flow": path.resolve(__dirname, "packages/vanilla-flow/src/index.ts")
+		}
 	},
 	devServer: {
 		hot: false,

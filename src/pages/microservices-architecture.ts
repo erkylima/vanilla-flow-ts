@@ -23,7 +23,7 @@ class EditableModal extends HTMLElement {
 customElements.define('editable-modal', EditableModal);
 
 // 2. Página Microservices com modal editável
-import { FlowChart, FlowChartConfig } from '../../packages/vanilla-flow/src/index';
+import { FlowChart, FlowChartConfig } from 'vanilla-flow';
 import { styleAwsNode } from '../utils/node-factory';
 import { NodeProps } from '../interfaces/node-props';
 import dynamo from '../assets/aws-dynamodb-icon.png';

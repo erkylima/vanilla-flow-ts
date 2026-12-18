@@ -1,19 +1,28 @@
 {
   "name": "vanilla-flow",
-  "private": false,
   "version": "1.0.6",
+  "private": false,
+  "license": "MIT",
+  "description": "Web Components para construir diagramas de fluxo interativos",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc",
     "clean": "rm -rf dist",
-    "prepublishOnly": "yarn run clean && yarn run build"
+    "prepublishOnly": "npm run clean && npm run build"
   },
   "devDependencies": {
-    "ts-jest": "^29.1.4",
-    "tsc": "^2.0.4",
     "typescript": "^5.7.3",
     "typescript-plugin-css-modules": "^5.1.0"
-  },
-  "dependencies": {
-    "postcss": "^8.4.38"
   }
 }

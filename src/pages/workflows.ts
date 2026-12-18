@@ -1,4 +1,4 @@
-import { FlowChart, FlowChartConfig } from '../../packages/vanilla-flow/src/index';
+import { FlowChart, FlowChartConfig } from 'vanilla-flow';
 import { styleAwsNode } from '../utils/node-factory';
 import { NodeProps } from '../interfaces/node-props';
 

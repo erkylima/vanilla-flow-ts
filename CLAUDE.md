@@ -19,30 +19,35 @@ vanilla-flow-ts/
 │   ├── src/components/NodeComponent# Node individual no fluxo
 │   │   └── index.ts                # Custom element "node-component"  
 │   ├── src/components/EdgesComponent  # Conecta os nodes
-│   ├── src/interfaces/node-props.ts    # Tipos de propriedades do node
-│   └── public-api.ts               # Exporta componentes públicos
+│   ├── src/util/                   # Helpers (builder, transformUtils)
+│   └── tests/                      # Testes unitários (vitest + jsdom)
 ├── src/                           # Exemplo de aplicação (demo)
 │   ├── app.ts                      # Componente root "root-app" com sidebar + conteúdo dinâmico
 │   ├── main.ts                     # Bootstrapper principal
 │   ├── pages/home.ts               # Página home do exemplo
 │   ├── pages/workflows.ts          # Lista workflows arquiteturais (AWS Microsserviços, Batch, Micro Frontends)
 │   └── utils/node-factory.ts       # Helper para estilizar nodes baseado no conteúdo
-├── rspack.config.js                # Configuração de bundler RSPACK
-└── tsconfig.json                   # Configuração TypeScript
+├── rspack.config.js                # Bundler RSPACK do demo (alias 'vanilla-flow' → fonte da lib)
+├── vitest.config.ts                # Testes (ambiente jsdom)
+├── tsconfig.json                   # TypeScript do demo (paths: 'vanilla-flow' → src da lib)
+└── .github/workflows/              # CI (testes) e deploy (S3)
 ```
 
-## Comandos Essenciais (yarn scripts)
+## Comandos Essenciais (npm scripts)
 
-- `yarn dev` - Inicia servidor de desenvolvimento com hot-reload via RSPACK (`NODE_ENV=development rspack serve`)
-- `yarn build-rspack` - Constrói bundle final para produção com minificação e source maps
-- `yarn clean` - Remove pasta `dist/`
+- `npm run dev` - Inicia servidor de desenvolvimento com hot-reload via RSPACK
+- `npm run build` - Bundle de produção do demo (minificação + source maps)
+- `npm run build:lib` - Compila a biblioteca com tsc para `packages/vanilla-flow/dist/`
+- `npm run typecheck` - Verificação de tipos do demo + testes (tsc sem emit)
+- `npm test` / `npm run test:watch` - Testes unitários da lib (vitest + jsdom)
+- `npm run clean` - Remove as pastas `dist/` do demo e da lib
 
 ## Uso dos Web Components
 
 ### Importar componentes da biblioteca core:
 
 ```typescript
-import { FlowChart, FlowChartConfig } from "vanilla-flow-ts";
+import { FlowChart, FlowChartConfig } from "vanilla-flow";
 
 const config: FlowChartConfig = {
   nodes: [
@@ -97,13 +102,14 @@ Web Components usam eventos do DOM padrão (`addEventListener`, `dispatchEvent`)
 
 ## Build Process
 
-- **Transpilação**: TypeScript → JS via RSPACK (`builtin:swc-loader`)
+- **Biblioteca**: `npm run build:lib` compila `packages/vanilla-flow/src` com tsc (módulo ESM) para `dist/`; o package.json expõe `main`/`types`/`exports` apontando para o `dist/`
+- **Transpilação do demo**: TypeScript → JS via RSPACK (`builtin:swc-loader`)
 - **Bundle**: RSPACK gera HTML único com todos os assets (JS, CSS) e imagens inline/cópiadas em `dist/`
 - **Tipagem**: O plugin do css-modules adiciona tipos inferidos para classes de CSS
 
 ## Notas Importantes
 
-1. Este é um projeto monorepo simples: pacote core (`vanilla-flow`) + exemplo (`src/pages/`). Ambos usam o mesmo TypeScript config e dependências.
+1. Monorepo com npm workspaces: pacote core (`packages/vanilla-flow`, publicado no npm como `vanilla-flow`) + demo (`src/`). O demo importa de `'vanilla-flow'`; no rspack isso resolve via alias para o código-fonte e no TypeScript via `paths` do tsconfig.
 2. Custom Elements são declarados no final dos arquivos (ex.: `customElements.define("flow-chart", FlowChart)`) para garantir que existam antes de serem referenciados em outros scripts.
-3. O projeto não usa build tools adicionais além do RSPACK + SWC; Node.js é usado apenas como bundler/compilador via RSPACK CLI.
+3. O demo é bundleado com RSPACK + SWC; a biblioteca é compilada com tsc puro (sem RSPACK). Testes rodam com vitest (jsdom) a partir da raiz, cobrindo `packages/vanilla-flow/tests/`.
 4. CSS externo pode ser importado nas configurações (`cssImports`, `nodeCss`, etc.) para personalizar visual de nodes e conexões por workflow específico.

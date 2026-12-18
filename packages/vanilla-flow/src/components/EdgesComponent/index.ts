@@ -338,12 +338,12 @@ export class EdgesComponent extends HTMLElement {
     
         const edgeElement = this.newEdge.element;
     
-        if (edgeElement instanceof SVGLineElement) {
+        if (edgeElement.tagName === 'line') {
             edgeElement.setAttribute("x1", adjustedStartX.toString());
             edgeElement.setAttribute("y1", adjustedStartY.toString());
             edgeElement.setAttribute("x2", adjustedEndX.toString());
             edgeElement.setAttribute("y2", adjustedEndY.toString());
-        } else if (edgeElement instanceof SVGPathElement) {
+        } else if (edgeElement.tagName === 'path') {
             const d = `
                 M ${adjustedStartX} ${adjustedStartY}
                 L ${adjustedEndX} ${adjustedEndY}
@@ -396,12 +396,12 @@ export class EdgesComponent extends HTMLElement {
         const adjustedStartX = marginX; // Centro do container inicialmente
         const adjustedStartY = marginY;
     
-        if (this.newEdge.element instanceof SVGLineElement) {
+        if (this.newEdge.element.tagName === 'line') {
             this.newEdge.element.setAttribute("x1", adjustedStartX.toString());
             this.newEdge.element.setAttribute("y1", adjustedStartY.toString());
             this.newEdge.element.setAttribute("x2", adjustedStartX.toString());
             this.newEdge.element.setAttribute("y2", adjustedStartY.toString());
-        } else if (this.newEdge.element instanceof SVGPathElement) {
+        } else if (this.newEdge.element.tagName === 'path') {
             const d = `M ${adjustedStartX} ${adjustedStartY} L ${adjustedStartX} ${adjustedStartY}`;
             this.newEdge.element.setAttribute("d", d);
         }

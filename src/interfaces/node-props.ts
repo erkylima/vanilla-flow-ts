@@ -1,4 +1,4 @@
-import { FlowChart } from '../../packages/vanilla-flow/src/index';
+import { FlowChart } from 'vanilla-flow';
 
 export interface NodeProps {
     id: number;
