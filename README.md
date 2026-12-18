@@ -69,17 +69,21 @@ cd vanilla-flow-ts
 
 npm install
 
-4. Inicie o ambiente de desenvolvimento:
+4. Inicie o site de documentação:
 
-npm run dev
+`npm run dev`
 
-Este comando iniciará um servidor de desenvolvimento local e abrirá automaticamente o seu navegador padrão com a aplicação em execução.
+Este comando reconstrói a biblioteca e inicia o servidor de desenvolvimento do
+Docusaurus em `http://localhost:3000`, com hot-reload. O site na raiz do
+repositório é a documentação oficial da biblioteca.
 
 ## Estrutura do projeto
 
 - `packages/vanilla-flow/` — a biblioteca (publicada no npm como `vanilla-flow`)
-- `src/` — aplicação demo que consome a biblioteca
-- O repositório usa npm workspaces: o demo importa `vanilla-flow` e o rspack resolve direto do código-fonte durante o desenvolvimento
+- `docs/` — páginas de documentação em MDX
+- `src/` — páginas React e componentes do site (Docusaurus), incluindo os demos ao vivo (`src/components/LiveDemo.tsx`)
+- `static/img/` — assets estáticos servidos pelo site
+- O repositório usa npm workspaces: o site importa `vanilla-flow` e o `build:lib` gera um bundle ESM + tipos que o webpack do Docusaurus resolve
 
 ## Testes
 
@@ -89,11 +93,11 @@ A biblioteca possui testes unitários com Vitest e jsdom:
 
 ## Build
 
-Para construir o demo (raiz do repositório):
+Para construir o site de documentação (saída em `build/`):
 
 `npm run build`
 
-Para construir a biblioteca (saída em `packages/vanilla-flow/dist/`):
+Para construir apenas a biblioteca (saída em `packages/vanilla-flow/dist/`):
 
 `npm run build:lib`
 

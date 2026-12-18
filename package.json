@@ -3,32 +3,53 @@
   "private": true,
   "version": "1.0.0",
   "author": "Érky Lima",
-  "description": "Projeto demo e workspace da biblioteca vanilla-flow — UI de fluxo baseada em Web Components",
+  "description": "Site de documentação oficial (Docusaurus) da biblioteca vanilla-flow — UI de fluxo baseada em Web Components",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
-    "dev": "NODE_ENV=development rspack serve",
-    "build": "NODE_ENV=production rspack build",
-    "build:lib": "tsc -p packages/vanilla-flow",
+    "dev": "npm run build:lib && docusaurus start",
+    "build": "npm run build:lib && docusaurus build",
+    "build:lib": "rm -rf packages/vanilla-flow/dist && tsc -p packages/vanilla-flow --emitDeclarationOnly && esbuild packages/vanilla-flow/src/public-api.ts --bundle --format=esm --outfile=packages/vanilla-flow/dist/index.js",
+    "serve": "docusaurus serve",
     "typecheck": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
-    "clean": "rm -rf dist packages/vanilla-flow/dist"
+    "clear": "docusaurus clear",
+    "swizzle": "docusaurus swizzle",
+    "deploy": "docusaurus deploy",
+    "clean": "rm -rf build packages/vanilla-flow/dist"
   },
-  "devDependencies": {
-    "@rspack/cli": "0.6.3",
-    "@rspack/core": "0.6.3",
-    "jsdom": "^29.1.1",
-    "typescript": "^5.7.3",
-    "typescript-plugin-css-modules": "^5.1.0",
-    "vitest": "^4.1.12"
+  "browserslist": {
+    "production": [
+      ">0.5%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 3 chrome version",
+      "last 3 firefox version",
+      "last 3 safari version"
+    ]
   },
   "dependencies": {
-    "vanilla-flow": "^1.0.6"
+    "@docusaurus/core": "^3",
+    "@docusaurus/preset-classic": "^3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vanilla-flow": "*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^29.1.1",
+    "typescript": "^5.7.3",
+    "vitest": "^4.1.12"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/erkylima/vanilla-flow-ts.git"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }

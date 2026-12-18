@@ -6,8 +6,8 @@ Este arquivo fornece orientações para Claude Code ao trabalhar com código nes
 
 **Vanilla Flow TS** é uma biblioteca UI baseada em Web Components e TypeScript que permite visualizar arquiteturas de fluxo (como microsserviços AWS, processamento batch e composição de micro frontends) através de diagramas interativos. O projeto possui duas camadas principais:
 
-1. **`packages/vanilla-flow/`**: Biblioteca core com componentes reutilizáveis (`FlowChart`, `NodeComponent`, `EdgesComponent`)
-2. **`src/pages/`** + **`src/app.ts`**: Exemplo de aplicação demonstrando diferentes workflows arquiteturais
+1. **`packages/vanilla-flow/`**: Biblioteca core com componentes reutilizáveis (`FlowChart`, `NodeComponent`, `EdgesComponent`, `FlowBackground`, `FlowMiniMap`, `FlowControls`, `FlowPanels`, `FlowNodeToolbar`)
+2. **Raiz do repositório**: Site de documentação oficial em Docusaurus (substituiu o antigo demo RSPACK) — as páginas MDX em `docs/` e os demos ao vivo em React (`src/components/LiveDemo.tsx`)
 
 ## Estrutura Principal
 
@@ -17,32 +17,36 @@ vanilla-flow-ts/
 │   ├── src/components/FlowChart    # Componente principal do diagrama
 │   │   └── index.ts                # Define custom element "flow-chart"
 │   ├── src/components/NodeComponent# Node individual no fluxo
-│   │   └── index.ts                # Custom element "node-component"  
 │   ├── src/components/EdgesComponent  # Conecta os nodes
+│   ├── src/components/FlowBackground # Fundo (grid, dots, lines)
+│   ├── src/components/FlowMiniMap    # Minimap do diagrama
+│   ├── src/components/FlowControls   # Controles de zoom/pan
+│   ├── src/components/FlowPanels     # Painéis de informação
+│   ├── src/components/NodeToolbar    # Toolbar sobre nodes selecionados
 │   ├── src/util/                   # Helpers (builder, transformUtils)
 │   └── tests/                      # Testes unitários (vitest + jsdom)
-├── docs-site/                     # Documentação oficial da lib (Docusaurus) — package.json e deps próprios
-├── src/                           # Exemplo de aplicação (demo)
-│   ├── app.ts                      # Componente root "root-app" com sidebar + conteúdo dinâmico
-│   ├── main.ts                     # Bootstrapper principal
-│   ├── pages/home.ts               # Página home do exemplo
-│   ├── pages/workflows.ts          # Lista workflows arquiteturais (AWS Microsserviços, Batch, Micro Frontends)
-│   └── utils/node-factory.ts       # Helper para estilizar nodes baseado no conteúdo
-├── rspack.config.js                # Bundler RSPACK do demo (alias 'vanilla-flow' → fonte da lib)
-├── vitest.config.ts                # Testes (ambiente jsdom)
-├── tsconfig.json                   # TypeScript do demo (paths: 'vanilla-flow' → src da lib)
-└── .github/workflows/              # CI (testes) e deploy (S3)
+├── docs/                           # Páginas de documentação em MDX
+├── src/                            # Site Docusaurus (React)
+│   ├── pages/index.tsx             # Homepage
+│   ├── components/LiveDemo.tsx     # Demos ao vivo (variants: tema/componentes/recipes)
+│   └── css/custom.css              # Tema "planta técnica" (papel claro, sem dark mode)
+├── static/img/                     # Assets estáticos (ícones AWS etc.)
+├── docusaurus.config.js            # Config do site (pt-BR, url/baseUrl para deploy S3)
+├── sidebars.js                     # Sidebar da documentação
+├── vitest.config.ts                # Testes da lib (ambiente jsdom)
+├── tsconfig.json                   # TypeScript da lib (include: packages/vanilla-flow)
+└── .github/workflows/              # CI (testes + build do site), deploy (S3) e publish (tag)
 ```
 
 ## Comandos Essenciais (npm scripts)
 
-- `npm run dev` - Inicia servidor de desenvolvimento com hot-reload via RSPACK
-- `npm run build` - Bundle de produção do demo (minificação + source maps)
-- `npm run build:lib` - Compila a biblioteca com tsc para `packages/vanilla-flow/dist/`
-- `npm run typecheck` - Verificação de tipos do demo + testes (tsc sem emit)
+- `npm run dev` - Reconstrói a lib (`build:lib`) e inicia o Docusaurus em localhost:3000 com hot-reload
+- `npm run build` - `build:lib` + `docusaurus build` (saída em `build/`)
+- `npm run build:lib` - Compila a biblioteca: tsc só para tipos (`--emitDeclarationOnly`) + esbuild bundle ESM de `dist/index.js`
+- `npm run typecheck` - Verificação de tipos da lib + testes (tsc sem emit)
 - `npm test` / `npm run test:watch` - Testes unitários da lib (vitest + jsdom)
-- `npm run clean` - Remove as pastas `dist/` do demo e da lib
-- `cd docs-site && npm run dev` / `npm run build` - Site de documentação oficial (Docusaurus); o `build:lib` do site compila a lib com tsc (tipos) + esbuild (bundle ESM que o webpack resolve)
+- `npm run serve` - Serve o build estático do site
+- `npm run clean` - Remove `build/` (site) e `packages/vanilla-flow/dist/` (lib)
 
 ## Uso dos Web Components
 
@@ -63,13 +67,12 @@ const flowChart = new FlowChart(config);
 document.body.appendChild(flowChart);
 ```
 
-### Importar custom elements da aplicação de exemplo (src):
+### Demos ao vivo no site (`src/components/LiveDemo.tsx`):
 
-```typescript
-import { WorkflowsPage } from './pages/workflows'; // define 'workflows-page'
-import { HomePage } from './pages/home';             // define 'home-page'
-// ou usar root-app direto do app.ts: import { App } from './app';
-```
+Componente React que monta um `FlowChart` por variant. **Importante**: o import de
+`vanilla-flow` deve ser **dinâmico dentro de `useEffect`** — a lib registra os
+custom elements no carregamento do módulo e toca em `customElements`, que não
+existe no Node durante o SSG do Docusaurus (import top-level quebra o build).
 
 ## Padrões de Desenvolvimento
 
@@ -92,27 +95,31 @@ export class MeuComponente extends HTMLElement {
 customElements.define('meu-elemento', MeuComponente);
 ```
 
-### CSS Modules + RSPACK
+### Tema visual do site ("planta técnica")
 
-- O projeto usa `typescript-plugin-css-modules` para processar nomes de classes via conventions (`.classNameName`)
-- Arquivos `.css` são compilados pelo RSPACK com naming pattern `[uniqueName]-[id]-[local]`
-- Importação externa de CSS: o componente FlowChart suporta importar múltiplos arquivos CSS
+- Cores em `src/css/custom.css`: papel #FAFAF7, tinta #1D2530, acento #E38B29;
+  mono do sistema global
+- `colorMode` desativa o switch de dark mode de propósito (identidade desenhada
+  para o papel claro)
+- A lib expõe variáveis CSS `--vf-*` (temas) configuráveis via `theme` no
+  `FlowChartConfig`; documentadas em `docs/temas.md`
 
 ### Interatividade e Eventos
 
-Web Components usam eventos do DOM padrão (`addEventListener`, `dispatchEvent`). Para interações complexas (drag & drop, zoom), implementa-se lógica em JavaScript/TypeScript. O projeto inclui suporte a mouse + touch events para pan/drag no canvas de fluxo.
+Web Components usam eventos do DOM padrão (`addEventListener`, `dispatchEvent`). Para interações complexas (drag & drop, zoom, seleção, marquee), implementa-se lógica em JavaScript/TypeScript. O projeto inclui suporte a mouse + touch events para pan/drag no canvas de fluxo.
 
 ## Build Process
 
-- **Biblioteca**: `npm run build:lib` compila `packages/vanilla-flow/src` com tsc (módulo ESM) para `dist/`; o package.json expõe `main`/`types`/`exports` apontando para o `dist/`
-- **Transpilação do demo**: TypeScript → JS via RSPACK (`builtin:swc-loader`)
-- **Bundle**: RSPACK gera HTML único com todos os assets (JS, CSS) e imagens inline/cópiadas em `dist/`
-- **Tipagem**: O plugin do css-modules adiciona tipos inferidos para classes de CSS
+- **Biblioteca**: `npm run build:lib` roda tsc com `--emitDeclarationOnly` (tipos em `dist/`) + esbuild que bundla `packages/vanilla-flow/src/public-api.ts` em `dist/index.js` (ESM). O bundle esbuild é necessário porque o tsc emite imports relativos sem extensão, que o webpack do Docusaurus rejeita ("fully specified"); não mexer no manifest da lib para resolver isso
+- **Site**: Docusaurus (webpack) consome o `dist/` da lib via workspace `vanilla-flow`; MDX em `docs/` e páginas React em `src/`
+- **Testes**: vitest (jsdom) a partir da raiz, cobrindo `packages/vanilla-flow/tests/`
+- **Deploy**: push em `main` dispara `.github/workflows/deploy.yml`, que builda e sincroniza `build/` para o S3 (`aws s3 sync build`)
 
 ## Notas Importantes
 
-1. Monorepo com npm workspaces: pacote core (`packages/vanilla-flow`, publicado no npm como `vanilla-flow`) + demo (`src/`). O demo importa de `'vanilla-flow'`; no rspack isso resolve via alias para o código-fonte e no TypeScript via `paths` do tsconfig.
+1. Monorepo com npm workspaces: pacote core (`packages/vanilla-flow`, publicado no npm como `vanilla-flow`) + site de docs na raiz. O site importa de `'vanilla-flow'`; o TypeScript resolve via `paths` do tsconfig e o webpack do Docusaurus resolve o bundle esbuild do `dist/`.
 2. Custom Elements são declarados no final dos arquivos (ex.: `customElements.define("flow-chart", FlowChart)`) para garantir que existam antes de serem referenciados em outros scripts.
-3. O demo é bundleado com RSPACK + SWC; a biblioteca é compilada com tsc puro (sem RSPACK). Testes rodam com vitest (jsdom) a partir da raiz, cobrindo `packages/vanilla-flow/tests/`.
+3. `onBrokenLinks: 'throw'` no Docusaurus: links quebrados falham o build — rodar `npm run build` antes de commitar mudanças em `docs/`.
 4. CSS externo pode ser importado nas configurações (`cssImports`, `nodeCss`, etc.) para personalizar visual de nodes e conexões por workflow específico.
 5. Publicação via tag: um push de tag `v<versão>` (ex. `v1.1.0`, correspondente à versão em `packages/vanilla-flow/package.json`) dispara `.github/workflows/release.yml`, que valida tag × versão, roda typecheck + testes e publica com `npm publish -w vanilla-flow` usando o secret `NPM_TOKEN`.
+6. O antigo demo RSPACK (`src/app.ts`, `src/pages/*`, `rspack.config.js`) foi removido; os workflows dele (AWS Microsserviços, Batch, Micro Frontends) viraram recipes em `docs/recipes/` com demos ao vivo no `LiveDemo`.
