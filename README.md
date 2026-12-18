@@ -107,6 +107,12 @@ Para publicar a biblioteca no npm, execute na raiz do repositório:
 
 O comando limpa o `dist/`, reconstrói a biblioteca e publica (definido no `prepublishOnly`).
 
+Ou deixe a CI fazer: crie uma tag `v<versão>` alinhada com a versão em
+`packages/vanilla-flow/package.json` (ex.: `v1.1.0`) e a workflow
+`Publish to npm` valida a tag, roda os testes e publica no npm.
+A publicação exige o secret `NPM_TOKEN` (token de automação do npm)
+configurado no repositório.
+
 ## Licença
 
 Este projeto está licenciado sob a MIT License.

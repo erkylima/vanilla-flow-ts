@@ -1,0 +1,35 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          registry-url: 'https://registry.npmjs.org'
+      - run: npm ci
+      - name: Conferir tag x versão
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(node -p "require('./packages/vanilla-flow/package.json').version")
+          if [ "$tag" != "$pkg" ]; then
+            echo "::error::A tag v$tag não corresponde à versão $pkg de packages/vanilla-flow/package.json"
+            exit 1
+          fi
+      - run: npm run typecheck
+      - run: npm test
+      - name: Publicar
+        run: npm publish -w vanilla-flow
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

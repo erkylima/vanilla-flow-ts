@@ -113,3 +113,4 @@ Web Components usam eventos do DOM padrão (`addEventListener`, `dispatchEvent`)
 2. Custom Elements são declarados no final dos arquivos (ex.: `customElements.define("flow-chart", FlowChart)`) para garantir que existam antes de serem referenciados em outros scripts.
 3. O demo é bundleado com RSPACK + SWC; a biblioteca é compilada com tsc puro (sem RSPACK). Testes rodam com vitest (jsdom) a partir da raiz, cobrindo `packages/vanilla-flow/tests/`.
 4. CSS externo pode ser importado nas configurações (`cssImports`, `nodeCss`, etc.) para personalizar visual de nodes e conexões por workflow específico.
+5. Publicação via tag: um push de tag `v<versão>` (ex. `v1.1.0`, correspondente à versão em `packages/vanilla-flow/package.json`) dispara `.github/workflows/release.yml`, que valida tag × versão, roda typecheck + testes e publica com `npm publish -w vanilla-flow` usando o secret `NPM_TOKEN`.
