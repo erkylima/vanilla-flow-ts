@@ -9,6 +9,7 @@ const config = {
   tagline: 'Web Components para diagramas de fluxo interativos — sem framework, sem dependências de runtime',
   url: 'https://erkylima.github.io',
   baseUrl: '/',
+  favicon: '/img/logo.svg',
   onBrokenLinks: 'throw',
   markdown: {
     hooks: {
@@ -52,6 +53,10 @@ const config = {
       },
       navbar: {
         title: 'vanilla-flow',
+        logo: {
+          alt: 'Logo do vanilla-flow',
+          src: 'img/logo.svg',
+        },
         items: [
           {
             type: 'docSidebar',
