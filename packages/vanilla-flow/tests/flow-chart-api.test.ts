@@ -1,0 +1,236 @@
+import { describe, it, expect, vi } from 'vitest';
+import { FlowChart } from '../src/components/FlowChart/index';
+import type { NodeComponent } from '../src/components/NodeComponent/index';
+
+const nodes = [
+    { id: 1, x: 200, y: 160, inputs: 0, outputs: 2 },
+    { id: 2, x: 400, y: 260, inputs: 1, outputs: 1 },
+    { id: 3, x: 600, y: 160, inputs: 1, outputs: 0 },
+];
+
+function createChart(): FlowChart {
+    const chart = new FlowChart({ nodes: JSON.parse(JSON.stringify(nodes)), edges: [] });
+    document.body.appendChild(chart);
+    return chart;
+}
+
+function mockWrapperSize(chart: FlowChart, width: number, height: number) {
+    Object.defineProperty(chart.wrapper, 'clientWidth', { value: width, configurable: true });
+    Object.defineProperty(chart.wrapper, 'clientHeight', { value: height, configurable: true });
+}
+
+describe('API imperativa — nodes', () => {
+    it('getNodes e getNode resolvem por id, elemento e número', () => {
+        const chart = createChart();
+        expect(chart.getNodes()).toHaveLength(3);
+        expect(chart.getNode(2)).toBe(chart.getNode(2));
+        expect(chart.getNode('1')).toBe(chart.getNode(1));
+        expect(chart.getNode(chart.getNodeElements()[2] as NodeComponent)).toBeDefined();
+        expect(chart.getNode(999)).toBeUndefined();
+    });
+
+    it('addNodes adiciona múltiplos nodes', () => {
+        const chart = createChart();
+        chart.addNodes([
+            { id: 10, x: 10, y: 10, inputs: 0, outputs: 0 },
+            { id: 11, x: 20, y: 20, inputs: 0, outputs: 0 }
+        ]);
+        expect(chart.getNodes()).toHaveLength(5);
+        expect(chart.getNode(11)).toBeDefined();
+    });
+
+    it('updateNode move o node e mantém as props', () => {
+        const chart = createChart();
+        chart.updateNode(1, { x: 500, y: 600 });
+        const node = chart.getNode(1)!;
+        expect(node.props.x).toBe(500);
+        expect(node.style.left).toBe('500px');
+    });
+
+    it('updateNode com id inexistente retorna false', () => {
+        const chart = createChart();
+        expect(chart.updateNode(999, { x: 0, y: 0 })).toBe(false);
+    });
+
+    it('deleteNode remove o node e as arestas conectadas', () => {
+        const chart = createChart();
+        chart.addEdge({ source: 1, target: 2 });
+        chart.addEdge({ source: 2, target: 3 });
+        expect(chart.getEdges()).toHaveLength(2);
+
+        expect(chart.deleteNode(2)).toBe(true);
+        expect(chart.getNodes()).toHaveLength(2);
+        expect(chart.getEdges()).toHaveLength(0);
+        expect(chart.deleteNode(2)).toBe(false);
+    });
+});
+
+describe('API imperativa — edges', () => {
+    it('addEdge cria aresta entre nodes por id', () => {
+        const chart = createChart();
+        const edge = chart.addEdge({ source: 1, target: 2, type: 'smoothstep' });
+        expect(edge).toBeDefined();
+        expect(edge!.id).toBe('1-0-2-0');
+        expect(edge!.type).toBe('smoothstep');
+        expect(chart.getEdges()).toHaveLength(1);
+        expect(chart.getEdge('1-0-2-0')).toBe(edge);
+    });
+
+    it('addEdge rejeita handle fora do range e self-loop', () => {
+        const chart = createChart();
+        expect(chart.addEdge({ source: 1, target: 2, sourceHandle: 5 })).toBeUndefined();
+        expect(chart.addEdge({ source: 1, target: 1 })).toBeUndefined();
+        expect(chart.getEdges()).toHaveLength(0);
+    });
+
+    it('addEdge é idempotente para a mesma conexão', () => {
+        const chart = createChart();
+        const first = chart.addEdge({ source: 1, target: 2 });
+        const second = chart.addEdge({ source: 1, target: 2 });
+        expect(second).toBe(first);
+        expect(chart.getEdges()).toHaveLength(1);
+    });
+
+    it('deleteEdge e deleteEdges removem arestas', () => {
+        const chart = createChart();
+        chart.addEdge({ source: 1, target: 2 });
+        chart.addEdge({ source: 2, target: 3 });
+        expect(chart.deleteEdge('1-0-2-0')).toBe(true);
+        expect(chart.deleteEdges(['2-0-3-0', 'inexistente'])).toBe(1);
+        expect(chart.getEdges()).toHaveLength(0);
+    });
+});
+
+describe('API imperativa — viewport', () => {
+    it('getViewport retorna o estado inicial', () => {
+        const chart = createChart();
+        expect(chart.getViewport()).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+
+    it('setViewport aplica translate e zoom', () => {
+        const chart = createChart();
+        chart.setViewport({ x: 10, y: 20, zoom: 2 });
+        expect(chart.getViewport()).toEqual({ x: 10, y: 20, zoom: 2 });
+    });
+
+    it('setViewport limita o zoom entre 0.1 e 3', () => {
+        const chart = createChart();
+        chart.setViewport({ zoom: 100 });
+        expect(chart.getViewport().zoom).toBe(3);
+        chart.setViewport({ zoom: 0.001 });
+        expect(chart.getViewport().zoom).toBe(0.1);
+    });
+
+    it('zoomTo mantém o centro do viewport fixo', () => {
+        const chart = createChart();
+        mockWrapperSize(chart, 1000, 500);
+        chart.setViewport({ x: 100, y: 100, zoom: 1 });
+        chart.zoomTo(2);
+        const vp = chart.getViewport();
+        expect(vp.zoom).toBe(2);
+        // centro do viewport antes do zoom: flow ((500-100)/1, (250-100)/1) = (400, 150)
+        // depois de zoomTo(2), esse ponto de flow deve continuar no centro da tela
+        expect(vp.x).toBe(500 - 400 * 2);
+        expect(vp.y).toBe(250 - 150 * 2);
+    });
+
+    it('zoomIn e zoomOut escalam por fator padrão', () => {
+        const chart = createChart();
+        mockWrapperSize(chart, 1000, 500);
+        chart.zoomIn();
+        expect(chart.getViewport().zoom).toBeCloseTo(1.2);
+        chart.zoomOut();
+        expect(chart.getViewport().zoom).toBeCloseTo(1);
+    });
+
+    it('fitBounds centraliza e ajusta o zoom com padding', () => {
+        const chart = createChart();
+        mockWrapperSize(chart, 1000, 500);
+        const ok = chart.fitBounds({ x: 0, y: 0, width: 500, height: 250 }, { padding: 0 });
+        expect(ok).toBe(true);
+        const vp = chart.getViewport();
+        expect(vp.zoom).toBe(2);
+        expect(vp.x).toBe(500 - 250 * 2);
+        expect(vp.y).toBe(250 - 125 * 2);
+    });
+
+    it('fitView usa o bounds dos nodes e falha sem nodes', () => {
+        const chart = createChart();
+        mockWrapperSize(chart, 1000, 500);
+        expect(chart.fitView()).toBe(true);
+        expect(chart.getViewport().zoom).toBeGreaterThan(0.1);
+
+        const empty = new FlowChart({ nodes: [], edges: [] });
+        expect(empty.fitView()).toBe(false);
+    });
+
+    it('getNodesBounds calcula a caixa dos nodes', () => {
+        const chart = createChart();
+        const bounds = chart.getNodesBounds()!;
+        expect(bounds.x).toBe(200);
+        expect(bounds.width).toBeGreaterThanOrEqual(400);
+        expect(bounds.height).toBeGreaterThan(0);
+    });
+
+    it('screenToFlowPosition e flowToScreenPosition são inversos', () => {
+        const chart = createChart();
+        chart.setViewport({ x: 50, y: 60, zoom: 1.5 });
+        const flow = chart.screenToFlowPosition({ x: 200, y: 300 });
+        const back = chart.flowToScreenPosition(flow);
+        expect(back.x).toBeCloseTo(200);
+        expect(back.y).toBeCloseTo(300);
+    });
+
+    it('setCenter posiciona o ponto de flow no centro da tela', () => {
+        const chart = createChart();
+        mockWrapperSize(chart, 1000, 500);
+        chart.setCenter(300, 400, 1);
+        expect(chart.getViewport().x).toBe(500 - 300);
+        expect(chart.getViewport().y).toBe(250 - 400);
+    });
+});
+
+describe('eventos padronizados', () => {
+    it('dispara connect com onConnect ao arrastar conexão', () => {
+        const onConnect = vi.fn();
+        const chart = new FlowChart({ nodes: JSON.parse(JSON.stringify(nodes)), edges: [], onConnect });
+        document.body.appendChild(chart);
+        const events: string[] = [];
+        ['connectStart', 'connect', 'connectEnd'].forEach(name =>
+            chart.addEventListener(name, () => events.push(name)));
+
+        const [a, b] = chart.getNodeElements() as NodeComponent[];
+        chart.edgesComponent.startNewEdgeFromNode(a, 0);
+        chart.edgesComponent.endNewEdgeAtNode(b, 0);
+        window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+
+        expect(onConnect).toHaveBeenCalledWith({ source: a, target: b, sourceHandle: 0, targetHandle: 0 });
+        expect(events).toEqual(['connectStart', 'connect', 'connectEnd']);
+    });
+
+    it('dispara nodeDragStart/nodeDragEnd ao arrastar um node', () => {
+        const chart = createChart();
+        const received: string[] = [];
+        ['nodeDragStart', 'nodeDragEnd'].forEach(name =>
+            chart.addEventListener(name, () => received.push(name)));
+
+        const node = chart.getNodeElements()[0];
+        node.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        node.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+
+        expect(received).toEqual(['nodeDragStart', 'nodeDragEnd']);
+    });
+
+    it('dispara moveStart/move/moveEnd durante o pan', () => {
+        const chart = createChart();
+        const received: string[] = [];
+        ['moveStart', 'move', 'moveEnd'].forEach(name =>
+            chart.addEventListener(name, () => received.push(name)));
+
+        chart.wrapper.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true }));
+        window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+        window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+
+        expect(received).toEqual(['moveStart', 'move', 'moveEnd']);
+    });
+});

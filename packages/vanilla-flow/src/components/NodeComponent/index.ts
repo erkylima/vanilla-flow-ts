@@ -205,6 +205,7 @@ export class NodeComponent extends HTMLElement {
 
         if (this.props.flowChart) {
             this.props.flowChart.notifyNodeDragging(true);
+            this.props.flowChart.dispatchEvent(new CustomEvent('nodeDragStart', { bubbles: true, composed: true, detail: { node: this } }));
         }
     }
 
@@ -216,6 +217,8 @@ export class NodeComponent extends HTMLElement {
         this.props.x = this.initialNodeX + dx;
         this.props.y = this.initialNodeY + dy;
         this.setPosition(this.props.x, this.props.y);
+        this.props.flowChart?.dispatchEvent(new CustomEvent('nodeDrag', { bubbles: true, composed: true, detail: { node: this } }));
+        this.props.flowChart?.edgesComponent?.updateEdgePositions();
     }
 
     private onMouseUp(event: MouseEvent) {
@@ -229,6 +232,7 @@ export class NodeComponent extends HTMLElement {
         this.initialY = 0;
         window.removeEventListener('mousemove', this.onMouseMove.bind(this));
         window.removeEventListener('mouseup', this.onMouseUp.bind(this));
+        this.props.flowChart?.dispatchEvent(new CustomEvent('nodeDragEnd', { bubbles: true, composed: true, detail: { node: this } }));
     }
 
     startNewEdge(event: MouseEvent, outputIndex: number) {

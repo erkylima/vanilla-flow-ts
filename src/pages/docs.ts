@@ -109,6 +109,7 @@ document.body.appendChild(chart);</pre>
               <tr><td><code>outputTarget</code></td><td>number</td><td>qual porta de saída usar</td></tr>
               <tr><td><code>inputTarget</code></td><td>number</td><td>qual porta de entrada usar</td></tr>
               <tr><td><code>edgeIndex</code></td><td>string</td><td>identificador opcional</td></tr>
+              <tr><td><code>type</code></td><td>string</td><td><code>bezier</code>, <code>straight</code> ou <code>smoothstep</code></td></tr>
               <tr><td><code>data</code></td><td>any</td><td>dados opcionais associados à aresta</td></tr>
             </tbody>
           </table>
@@ -128,6 +129,33 @@ document.body.appendChild(chart);</pre>
   },
 });</pre>
           <p>Cada node expõe <code>getData()</code> e <code>setData()</code>, então um modal de edição pode ler e gravar os dados direto no diagrama.</p>
+
+          <h2 id="api-imperativa">API imperativa</h2>
+          <p>Além da config declarativa, o diagrama expõe uma API imperativa para manipulação programática:</p>
+          <table>
+            <thead>
+              <tr><th>Método</th><th>Descrição</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>getNodes() / getNode(id)</code></td><td>lista ou busca um node (por id, número ou elemento)</td></tr>
+              <tr><td><code>addNode() / addNodes() / updateNode() / deleteNode()</code></td><td>CRUD de nodes</td></tr>
+              <tr><td><code>getEdges() / getEdge(id) / addEdge() / deleteEdge()</code></td><td>CRUD de arestas</td></tr>
+              <tr><td><code>fitView() / fitBounds() / zoomTo() / setCenter()</code></td><td>controle de viewport</td></tr>
+              <tr><td><code>getViewport() / setViewport()</code></td><td>ler e gravar translate + zoom</td></tr>
+              <tr><td><code>screenToFlowPosition() / flowToScreenPosition()</code></td><td>conversão de coordenadas</td></tr>
+            </tbody>
+          </table>
+          <pre class="code">chart.addEdge({ source: 1, target: 2, type: 'smoothstep' });
+chart.fitView();
+chart.getViewport(); // { x, y, zoom }
+chart.deleteNode(3);</pre>
+          <p>Tipos de aresta disponíveis: <code>bezier</code> (padrão), <code>straight</code> e <code>smoothstep</code>.</p>
+
+          <h2 id="eventos">Eventos</h2>
+          <p>O diagrama dispara CustomEvents que borbulham pelo DOM — use <code>addEventListener</code> para ouvir:</p>
+          <pre class="code">chart.addEventListener('connect', (e) =&gt; console.log(e.detail));
+// também: connectStart, connectEnd, moveStart, move, moveEnd,
+// nodeDragStart, nodeDrag, nodeDragEnd</pre>
 
           <h2 id="temas">Temas</h2>
           <p>As classes de CSS do diagrama são strings livremente: aplique o tema do seu produto em <code>nodeCss</code>, <code>headerCss</code> e <code>flowCss</code>, e personalize node a node quando precisar:</p>
