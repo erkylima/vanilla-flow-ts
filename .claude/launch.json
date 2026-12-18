@@ -12,6 +12,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "8090", "--directory", "dist"],
       "port": 8090
+    },
+    {
+      "name": "vanilla-flow-docs",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd docs-site && npm run dev"],
+      "port": 3000
     }
   ]
 }

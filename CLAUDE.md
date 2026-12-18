@@ -21,6 +21,7 @@ vanilla-flow-ts/
 │   ├── src/components/EdgesComponent  # Conecta os nodes
 │   ├── src/util/                   # Helpers (builder, transformUtils)
 │   └── tests/                      # Testes unitários (vitest + jsdom)
+├── docs-site/                     # Documentação oficial da lib (Docusaurus) — package.json e deps próprios
 ├── src/                           # Exemplo de aplicação (demo)
 │   ├── app.ts                      # Componente root "root-app" com sidebar + conteúdo dinâmico
 │   ├── main.ts                     # Bootstrapper principal
@@ -41,6 +42,7 @@ vanilla-flow-ts/
 - `npm run typecheck` - Verificação de tipos do demo + testes (tsc sem emit)
 - `npm test` / `npm run test:watch` - Testes unitários da lib (vitest + jsdom)
 - `npm run clean` - Remove as pastas `dist/` do demo e da lib
+- `cd docs-site && npm run dev` / `npm run build` - Site de documentação oficial (Docusaurus); o `build:lib` do site compila a lib com tsc (tipos) + esbuild (bundle ESM que o webpack resolve)
 
 ## Uso dos Web Components
 
