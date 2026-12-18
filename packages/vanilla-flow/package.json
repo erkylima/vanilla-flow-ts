@@ -4,6 +4,10 @@
   "private": false,
   "license": "MIT",
   "description": "Web Components para construir diagramas de fluxo interativos",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/erkylima/vanilla-flow-ts"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
