@@ -7,14 +7,12 @@
         "paths": {
             "vanilla-flow": ["./packages/vanilla-flow/src/index.ts"]
         },
-        "outDir": "./dist",
-        "allowSyntheticDefaultImports": true,
-        "esModuleInterop": true,        
         "noEmit": true,
-        "declaration": true,        
-        "isolatedModules": true,    
-        "plugins": [{ "name": "typescript-plugin-css-modules" }],
+        "allowSyntheticDefaultImports": true,
+        "esModuleInterop": true,
+        "isolatedModules": true,
+        "skipLibCheck": true
     },
-    "include": ["src/**/*", "typings.d.ts", "vitest.config.ts", "packages/vanilla-flow/tests/**/*"],
-    "exclude": ["node_modules", "examples", "rspack.config.js"]
+    "include": ["packages/vanilla-flow/src/**/*", "packages/vanilla-flow/tests/**/*"],
+    "exclude": ["node_modules", "packages/vanilla-flow/dist"]
 }

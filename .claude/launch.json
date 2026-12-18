@@ -2,22 +2,16 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "vanilla-flow-dev",
+      "name": "vanilla-flow-docs",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
-      "port": 8080
+      "port": 3000
     },
     {
       "name": "vanilla-flow-dist",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8090", "--directory", "dist"],
+      "runtimeArgs": ["-m", "http.server", "8090", "--directory", "packages/vanilla-flow/dist"],
       "port": 8090
-    },
-    {
-      "name": "vanilla-flow-docs",
-      "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "cd docs-site && npm run dev"],
-      "port": 3000
     }
   ]
 }

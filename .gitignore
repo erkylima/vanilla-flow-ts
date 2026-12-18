@@ -13,8 +13,9 @@ results
 tmp
 
 # Build
-public/css/main.css
 dist/
+/build
+/.docusaurus
 
 # Coverage reports
 coverage
@@ -33,9 +34,6 @@ bower_components
 # OS metadata
 .DS_Store
 Thumbs.db
-
-# Ignore built ts files
-dist/**/*
 
 # ignore yarn.lock
 yarn.lock
