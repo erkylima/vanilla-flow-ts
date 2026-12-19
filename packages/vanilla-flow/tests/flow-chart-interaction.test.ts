@@ -232,4 +232,61 @@ describe('pinch zoom', () => {
 
         expect(chart.getViewport().zoom).toBeCloseTo(1);
     });
+
+    it('mantém o ponto de flow sob o centro da pinça fixo na tela', () => {
+        chart.setViewport({ x: 0, y: 0, zoom: 1 });
+        const start = new Event('touchstart', { bubbles: true, cancelable: true }) as any;
+        Object.defineProperty(start, 'touches', { value: [{ clientX: 0, clientY: 0 }, { clientX: 100, clientY: 0 }] });
+        chartWrapper.dispatchEvent(start);
+
+        const move = new Event('touchmove', { bubbles: true, cancelable: true }) as any;
+        Object.defineProperty(move, 'touches', { value: [{ clientX: 0, clientY: 0 }, { clientX: 200, clientY: 0 }] });
+        chartWrapper.dispatchEvent(move);
+
+        // centro da pinça em (100, 0): flow sob ele era (100, 0); com zoom 2,
+        // translate deve virar 100 - 100*2 = -100 para o ponto não fugir
+        expect(chart.getViewport().zoom).toBeCloseTo(2);
+        expect(chart.getViewport().x).toBeCloseTo(-100);
+        expect(chart.getViewport().y).toBeCloseTo(0);
+    });
+});
+
+describe('wheel zoom ancorado no ponteiro', () => {
+    const chart = createChart();
+
+    function wheel(target: EventTarget, clientX: number, clientY: number, deltaY: number) {
+        target.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX, clientY, deltaY }));
+    }
+
+    it('mantém o ponto de flow sob o cursor fixo ao zoom in', () => {
+        chart.setViewport({ x: 40, y: -60, zoom: 1.5 });
+        // jsdom não mede layout: rect do wrapper é tudo zero, então pointer == client
+        wheel(chart.wrapper, 250, 120, -100);
+
+        const vp = chart.getViewport();
+        expect(vp.zoom).toBeCloseTo(1.5 * 1.1);
+        const flowX = (250 - 40) / 1.5;
+        const flowY = (120 + 60) / 1.5;
+        expect(vp.x).toBeCloseTo(250 - flowX * vp.zoom);
+        expect(vp.y).toBeCloseTo(120 - flowY * vp.zoom);
+    });
+
+    it('ancora pelo clientX mesmo com target sendo um node (não o wrapper)', () => {
+        chart.setViewport({ x: 0, y: 0, zoom: 1 });
+        const [node1] = chart.getNodeElements() as NodeComponent[];
+        // wheel sobre um node bubbla até o wrapper; o bug antigo usava
+        // offsetX (relativo ao target), ancorando no lugar errado
+        wheel(node1, 300, 200, -100);
+
+        const vp = chart.getViewport();
+        expect(vp.zoom).toBeCloseTo(1.1);
+        expect(vp.x).toBeCloseTo(300 - 300 * 1.1);
+        expect(vp.y).toBeCloseTo(200 - 200 * 1.1);
+    });
+
+    it('respeita o limite máximo de zoom sem mover o viewport', () => {
+        chart.setViewport({ x: 0, y: 0, zoom: 3 });
+        wheel(chart.wrapper, 150, 150, -100);
+        expect(chart.getViewport()).toEqual({ x: 0, y: 0, zoom: 3 });
+    });
 });

@@ -96,8 +96,6 @@ export class FlowChart extends HTMLElement {
     // Pinch zoom
     private pinchStartDistance: number = 0;
     private pinchStartZoom: number = 1;
-    private pinchCenterX: number = 0;
-    private pinchCenterY: number = 0;
 
     // Selection
     private readonly selectedNodes = new Set<NodeComponent>();
@@ -295,17 +293,21 @@ export class FlowChart extends HTMLElement {
     private onMouseWheel(event: WheelEvent): void {
         event.preventDefault();
 
-        const { offsetX, offsetY, deltaY } = event;
+        // offsetX/offsetY são relativos ao event.target (um node sob o cursor),
+        // não ao wrapper — o ponteiro precisa ser medido em coords do wrapper
+        const rect = this.wrapper.getBoundingClientRect();
+        const pointerX = event.clientX - rect.left;
+        const pointerY = event.clientY - rect.top;
         const zoomFactor = 0.1;
-        const newScale = this.scale * (deltaY > 0 ? (1 - zoomFactor) : (1 + zoomFactor));
+        const newScale = this.scale * (event.deltaY > 0 ? (1 - zoomFactor) : (1 + zoomFactor));
 
         if (newScale < 0.1 || newScale > 3) return;
 
-        const originDeltaX = offsetX - this.translateX;
-        const originDeltaY = offsetY - this.translateY;
-
-        this.translateX -= originDeltaX * (newScale / this.scale - 1);
-        this.translateY -= originDeltaY * (newScale / this.scale - 1);
+        // zoom ancorado no ponteiro: o ponto de flow sob o cursor fica fixo
+        const flowX = (pointerX - this.translateX) / this.scale;
+        const flowY = (pointerY - this.translateY) / this.scale;
+        this.translateX = pointerX - flowX * newScale;
+        this.translateY = pointerY - flowY * newScale;
 
         this.scale = newScale;
 
@@ -435,8 +437,6 @@ export class FlowChart extends HTMLElement {
                 event.touches[0].clientY - event.touches[1].clientY
             );
             this.pinchStartZoom = this.scale;
-            this.pinchCenterX = (event.touches[0].clientX + event.touches[1].clientX) / 2;
-            this.pinchCenterY = (event.touches[0].clientY + event.touches[1].clientY) / 2;
             return;
         }
         if (event.touches.length === 1) {
@@ -458,12 +458,15 @@ export class FlowChart extends HTMLElement {
             );
             if (this.pinchStartDistance === 0) return;
             const newZoom = Math.max(0.1, Math.min(3, this.pinchStartZoom * (distance / this.pinchStartDistance)));
-            // mantém o ponto de flow sob o centro da pinça fixo na tela
-            const flowX = (this.pinchCenterX - this.translateX - this.wrapper.getBoundingClientRect().left) / this.scale;
-            const flowY = (this.pinchCenterY - this.translateY - this.wrapper.getBoundingClientRect().top) / this.scale;
+            // zoom ancorado no centro atual da pinça: o ponto de flow sob os
+            // dedos fica fixo na tela mesmo que eles se movam durante o gesto
             const rect = this.wrapper.getBoundingClientRect();
-            this.translateX = (this.pinchCenterX - rect.left) - flowX * newZoom;
-            this.translateY = (this.pinchCenterY - rect.top) - flowY * newZoom;
+            const centerX = (event.touches[0].clientX + event.touches[1].clientX) / 2 - rect.left;
+            const centerY = (event.touches[0].clientY + event.touches[1].clientY) / 2 - rect.top;
+            const flowX = (centerX - this.translateX) / this.scale;
+            const flowY = (centerY - this.translateY) / this.scale;
+            this.translateX = centerX - flowX * newZoom;
+            this.translateY = centerY - flowY * newZoom;
             this.scale = newZoom;
             this.updateTransform();
             return;
