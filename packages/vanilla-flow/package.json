@@ -1,6 +1,6 @@
 {
   "name": "vanilla-flow",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": false,
   "license": "MIT",
   "description": "Web Components para construir diagramas de fluxo interativos",
@@ -8,6 +8,7 @@
     "type": "git",
     "url": "https://github.com/erkylima/vanilla-flow-ts"
   },
+  "homepage": "https://vanilla-flow-ts.vercel.app",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
