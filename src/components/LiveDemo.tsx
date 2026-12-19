@@ -318,28 +318,64 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
         };
 
         // Sidebar de dados, aberta no duplo clique: o payload do node em
-        // campos editáveis que gravam de volta via setData().
+        // campos editáveis. Editar um campo propaga o valor para os nodes
+        // seguintes da cadeia — o dado evolui na sequência, então a
+        // alteração sobrevive nos hops adiante. O botão "Salvar" (ou
+        // trocar/fechar a sidebar) consolida os campos pendentes lidos do
+        // DOM no momento, então edições em nodes diferentes não se perdem.
         const sidebar = document.createElement('aside');
         sidebar.className = 'vf-data-sidebar';
         sidebar.hidden = true;
         host.appendChild(sidebar);
 
+        let sidebarNode: NodeComponent | null = null;
+
+        const applyEdit = (node: NodeComponent, key: string, value: string) => {
+          const index = chain.indexOf(node);
+          for (let i = index; i < chain.length; i += 1) {
+            const target = chain[i];
+            target.setData({ ...(target.getData() ?? {}), [key]: value });
+          }
+        };
+
+        // O DOM é a fonte de verdade: lê o valor vivo de cada campo da
+        // sidebar aberta (mesmo sem blur/change) e propaga adiante.
+        const flushSidebarEdits = () => {
+          const node = sidebarNode;
+          if (!node) return;
+          sidebar.querySelectorAll('.vf-data-sidebar-row').forEach((row) => {
+            const key = row.getAttribute('data-key');
+            const input = row.querySelector('input');
+            if (key && input) applyEdit(node, key, input.value);
+          });
+        };
+
         const openSidebar = (node: NodeComponent) => {
+          flushSidebarEdits(); // grava o que ficou pendente no node anterior
+          sidebarNode = node;
           sidebar.innerHTML = '';
+
           const header = document.createElement('div');
           header.className = 'vf-data-sidebar-header';
           const title = document.createElement('span');
           title.className = 'vf-data-sidebar-title';
           title.textContent = labelOf(node);
+          const save = document.createElement('button');
+          save.type = 'button';
+          save.className = 'vf-data-sidebar-save';
+          save.textContent = 'Salvar';
           const close = document.createElement('button');
           close.type = 'button';
           close.className = 'vf-data-sidebar-close';
           close.textContent = '×';
           close.setAttribute('aria-label', 'Fechar sidebar de dados');
           close.addEventListener('click', () => {
+            flushSidebarEdits();
+            sidebarNode = null;
             sidebar.hidden = true;
           });
           header.appendChild(title);
+          header.appendChild(save);
           header.appendChild(close);
           sidebar.appendChild(header);
 
@@ -348,13 +384,13 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
             for (const [key, value] of Object.entries(data)) {
               const row = document.createElement('label');
               row.className = 'vf-data-sidebar-row';
+              row.dataset.key = key;
               const keyEl = document.createElement('span');
               keyEl.className = 'vf-data-sidebar-key';
               keyEl.textContent = key;
               const input = document.createElement('input');
               input.type = 'text';
               input.value = String(value);
-              input.addEventListener('change', () => node.setData({ ...node.getData(), [key]: input.value }));
               row.appendChild(keyEl);
               row.appendChild(input);
               sidebar.appendChild(row);
@@ -365,6 +401,15 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
             empty.textContent = 'este node não tem dados';
             sidebar.appendChild(empty);
           }
+
+          const status = document.createElement('div');
+          status.className = 'vf-data-sidebar-status';
+          sidebar.appendChild(status);
+          save.addEventListener('click', () => {
+            flushSidebarEdits();
+            status.textContent = 'dados gravados e propagados nos nodes seguintes';
+          });
+
           sidebar.hidden = false;
         };
 

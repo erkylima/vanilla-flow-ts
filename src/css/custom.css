@@ -177,6 +177,8 @@ pre {
 }
 
 .vf-data-sidebar-title {
+  flex: 1;
+  min-width: 0;
   font-weight: 700;
   font-size: 11px;
   letter-spacing: 0.05em;
@@ -184,6 +186,23 @@ pre {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.vf-data-sidebar-save {
+  flex-shrink: 0;
+  border: 1px solid var(--site-frame-border);
+  border-radius: 4px;
+  background-color: var(--vf-demo-node-bg);
+  color: var(--vf-demo-ink);
+  font-size: 11px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.vf-data-sidebar-status {
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--site-muted);
 }
 
 .vf-data-sidebar-close {
