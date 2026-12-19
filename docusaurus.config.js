@@ -3,10 +3,85 @@
 
 const path = require('path');
 
+// O Docusaurus re-avalia este arquivo por locale durante o build, com
+// DOCUSAURUS_CURRENT_LOCALE já definido (workaround oficial para traduzir a
+// config — facebook/docusaurus#4542). É por aí que navbar/footer/tagline
+// trocam de idioma.
+// No `docusaurus start` sem --locale, o env chega como a string "undefined",
+// então qualquer valor fora de en/pt cai no padrão.
+const locale = ['en', 'pt'].includes(process.env.DOCUSAURUS_CURRENT_LOCALE)
+  ? process.env.DOCUSAURUS_CURRENT_LOCALE
+  : 'en';
+const pt = locale === 'pt';
+
+// Prefixo de rota do locale não-default (pt vive em /pt/...)
+const prefix = pt ? '/pt' : '';
+
+const ui = {
+  tagline: {
+    en: 'Web Components for interactive flow diagrams — no framework, no runtime dependencies',
+    pt: 'Web Components para diagramas de fluxo interativos — sem framework, sem dependências de runtime',
+  },
+  navbarDocs: {
+    en: 'Docs',
+    pt: 'Documentação',
+  },
+  footer: {
+    en: {
+      docsTitle: 'Docs',
+      docs: ['Installation', 'Quick start', 'Live example'],
+      docsHrefs: [`${prefix}/docs/installation`, `${prefix}/docs/getting-started`, `${prefix}/docs/live-example`],
+      refTitle: 'Reference',
+      ref: ['Configuration', 'Imperative API', 'Themes'],
+      refHrefs: [`${prefix}/docs/configuration`, `${prefix}/docs/imperative-api`, `${prefix}/docs/themes`],
+      recipesTitle: 'Recipes',
+      recipes: [
+        'AWS microservices',
+        'Batch processing',
+        'Micro frontends',
+        'Real-time event pipeline',
+        'CI/CD pipeline',
+      ],
+      recipesHrefs: [
+        `${prefix}/docs/recipes/aws-microservices`,
+        `${prefix}/docs/recipes/batch-processing`,
+        `${prefix}/docs/recipes/microfrontends`,
+        `${prefix}/docs/recipes/event-streaming`,
+        `${prefix}/docs/recipes/cicd-pipeline`,
+      ],
+      moreTitle: 'More',
+    },
+    pt: {
+      docsTitle: 'Documentação',
+      docs: ['Instalação', 'Começo rápido', 'Exemplo vivo'],
+      docsHrefs: [`${prefix}/docs/installation`, `${prefix}/docs/getting-started`, `${prefix}/docs/live-example`],
+      refTitle: 'Referência',
+      ref: ['Configuração', 'API imperativa', 'Temas'],
+      refHrefs: [`${prefix}/docs/configuration`, `${prefix}/docs/imperative-api`, `${prefix}/docs/themes`],
+      recipesTitle: 'Recipes',
+      recipes: [
+        'Microsserviços AWS',
+        'Processamento batch',
+        'Micro frontends',
+        'Pipeline de eventos em tempo real',
+        'Pipeline CI/CD',
+      ],
+      recipesHrefs: [
+        `${prefix}/docs/recipes/aws-microservices`,
+        `${prefix}/docs/recipes/batch-processing`,
+        `${prefix}/docs/recipes/microfrontends`,
+        `${prefix}/docs/recipes/event-streaming`,
+        `${prefix}/docs/recipes/cicd-pipeline`,
+      ],
+      moreTitle: 'Mais',
+    },
+  },
+};
+
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: 'vanilla-flow',
-  tagline: 'Web Components para diagramas de fluxo interativos — sem framework, sem dependências de runtime',
+  tagline: ui.tagline[locale],
   url: 'https://erkylima.github.io',
   baseUrl: '/',
   favicon: '/img/logo.svg',
@@ -17,12 +92,16 @@ const config = {
     },
   },
 
-  // Even if you don't use internalization, you can use this field to set useful
-  // metadata like html lang. For example, if your site is Chinese, you may want
-  // to replace "en" with "zh-Hans".
+  // Inglês é o idioma principal; pt traduz docs e UI. O label "Português"
+  // vem de i18n.localeConfigs (locales aceita apenas strings). O pt é
+  // servido em /pt/... — o deploy para o S3 continua sincronizando o
+  // build/ inteiro, então nenhuma mudança de infra é necessária.
   i18n: {
-    defaultLocale: 'pt-BR',
-    locales: ['pt-BR'],
+    defaultLocale: 'en',
+    locales: ['en', 'pt'],
+    localeConfigs: {
+      pt: { label: 'Português' },
+    },
   },
 
   presets: [
@@ -44,17 +123,18 @@ const config = {
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
-      // A identidade "planta técnica" foi desenhada para o papel claro (#FAFAF7);
-      // o alternador de tema escuro fica desativado de propósito.
+      // Modo escuro ativo: o tema "planta técnica" tem par light/dark em
+      // src/css/custom.css (papel escuro #13171D, tinta clara, acento
+      // laranja mantido) e os demos ao vivo acompanham o data-theme.
       colorMode: {
         defaultMode: 'light',
-        disableSwitch: true,
-        respectPrefersColorScheme: false,
+        disableSwitch: false,
+        respectPrefersColorScheme: true,
       },
       navbar: {
         title: 'vanilla-flow',
         logo: {
-          alt: 'Logo do vanilla-flow',
+          alt: pt ? 'Logo do vanilla-flow' : 'vanilla-flow logo',
           src: 'img/logo.svg',
         },
         items: [
@@ -62,7 +142,11 @@ const config = {
             type: 'docSidebar',
             sidebarId: 'docsSidebar',
             position: 'left',
-            label: 'Documentação',
+            label: ui.navbarDocs[locale],
+          },
+          {
+            type: 'localeDropdown',
+            position: 'right',
           },
           {
             href: 'https://github.com/erkylima/vanilla-flow-ts',
@@ -75,58 +159,28 @@ const config = {
         style: 'light',
         links: [
           {
-            title: 'Documentação',
-            items: [
-              {
-                label: 'Instalação',
-                href: '/docs/instalacao',
-              },
-              {
-                label: 'Começo rápido',
-                href: '/docs/comeco-rapido',
-              },
-              {
-                label: 'Exemplo vivo',
-                href: '/docs/exemplo-vivo',
-              },
-            ],
+            title: ui.footer[locale].docsTitle,
+            items: ui.footer[locale].docs.map((label, i) => ({
+              label,
+              href: ui.footer[locale].docsHrefs[i],
+            })),
           },
           {
-            title: 'Referência',
-            items: [
-              {
-                label: 'Configuração',
-                href: '/docs/configuracao',
-              },
-              {
-                label: 'API imperativa',
-                href: '/docs/api-imperativa',
-              },
-              {
-                label: 'Temas',
-                href: '/docs/temas',
-              },
-            ],
+            title: ui.footer[locale].refTitle,
+            items: ui.footer[locale].ref.map((label, i) => ({
+              label,
+              href: ui.footer[locale].refHrefs[i],
+            })),
           },
           {
-            title: 'Recipes',
-            items: [
-              {
-                label: 'Microsserviços AWS',
-                href: '/docs/recipes/microsservicos-aws',
-              },
-              {
-                label: 'Processamento batch',
-                href: '/docs/recipes/batch-processing',
-              },
-              {
-                label: 'Micro frontends',
-                href: '/docs/recipes/microfrontends',
-              },
-            ],
+            title: ui.footer[locale].recipesTitle,
+            items: ui.footer[locale].recipes.map((label, i) => ({
+              label,
+              href: ui.footer[locale].recipesHrefs[i],
+            })),
           },
           {
-            title: 'Mais',
+            title: ui.footer[locale].moreTitle,
             items: [
               {
                 label: 'GitHub',

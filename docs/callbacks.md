@@ -1,32 +1,41 @@
-# Callbacks e dados
+---
+title: Callbacks and data
+sidebar_position: 6
+description: onNodeClick/onEdgeClick, per-node data, the edit-modal pattern and programmatic connections
+---
 
-`onNodeClick` e `onEdgeClick` recebem o elemento tocado e o que você anexou em `data`:
+# Callbacks and data
+
+`onNodeClick` and `onEdgeClick` receive the touched element and whatever you
+attached in `data`:
 
 ```ts
 const chart = new FlowChart({
   nodes: [/* ... */],
   edges: [/* ... */],
   onNodeClick: (node) => {
-    console.log('node clicado:', node.props.header);
-    console.log('dados:', node.props.data);
+    console.log('node clicked:', node.props.header);
+    console.log('data:', node.props.data);
   },
   onEdgeClick: (edge) => {
-    console.log('aresta:', edge.startNodeIndex, edge.endNodeIndex);
+    console.log('edge:', edge.startNodeIndex, edge.endNodeIndex);
   },
 });
 ```
 
-**Gotcha**: `onNodeClick` dispara no **clique duplo** em um node (o nome diz
-"click", mas o listener é um `dblclick`) — o clique simples seleciona o node
-(ver [Interações](./interacoes.md)). O `onEdgeClick` dispara no clique simples
-sobre a linha da aresta.
+**Gotcha**: `onNodeClick` fires on a **double click** on a node (the name says
+"click", but the listener is a `dblclick`) — a single click selects the node
+(see [Interactions](./interactions.md)). `onEdgeClick` fires on a single click
+over the edge line.
 
-Cada node expõe `getData()` e `setData()`, então um modal de edição pode ler e gravar os dados direto no diagrama.
+Every node exposes `getData()` and `setData()`, so an edit modal can read and
+write the data straight into the diagram.
 
-## Padrão: modal de edição por node
+## Pattern: per-node edit modal
 
-O demo antigo abria um modal editável no clique duplo de cada node — o padrão
-reutilizável é um custom element simples que lê e grava via `getData()`/`setData()`:
+The old demo opened an editable modal on each node's double click — the
+reusable pattern is a simple custom element that reads and writes via
+`getData()`/`setData()`:
 
 ```ts
 class EditableModal extends HTMLElement {
@@ -55,24 +64,23 @@ const chart = new FlowChart({
   onNodeClick: (node) => {
     const modal = document.createElement('editable-modal') as EditableModal;
     document.body.appendChild(modal);
-    modal.setContent(buildFormHtml(node)); // form a partir de node.getData()
+    modal.setContent(buildFormHtml(node)); // form from node.getData()
     modal.querySelector('#data-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      node.setData(collectForm(e.target as HTMLFormElement)); // grava de volta
+      node.setData(collectForm(e.target as HTMLFormElement)); // writes back
     });
   },
 });
 ```
 
-O recipe de [Microsserviços AWS](./recipes/microsservicos-aws.md) usa esse
-mesmo fluxo de dados (com um painel em vez de modal, para o demo ao vivo do
-site).
+The [AWS microservices](./recipes/aws-microservices.md) recipe uses this same
+data flow (with a panel instead of a modal, for the site's live demo).
 
-## Conexões programáticas
+## Programmatic connections
 
-Para criar conexões programaticamente, ouça o evento [`connect`](./eventos.md)
-ou use o callback `onConnect` da configuração — ele é um atalho para o evento,
-recebendo o mesmo `ConnectParams` (`source`, `target`, `sourceHandle`,
+To create connections programmatically, listen to the [`connect` event](./events.md)
+or use the config's `onConnect` callback — it's a shortcut to the event,
+receiving the same `ConnectParams` (`source`, `target`, `sourceHandle`,
 `targetHandle`):
 
 ```ts
@@ -80,11 +88,11 @@ const chart = new FlowChart({
   nodes: [/* ... */],
   edges: [],
   onConnect: ({ source, target, sourceHandle, targetHandle }) => {
-    // sincronize com o seu backend de arquitetura
+    // sync with your architecture backend
     console.log(`${source.props.id}:${sourceHandle} -> ${target.props.id}:${targetHandle}`);
   },
 });
 ```
 
-`validateConnection` é o outro gancho: retorne `false` para recusar uma
-conexão (vale para arrasto do usuário **e** para `chart.addEdge()`).
+`validateConnection` is the other hook: return `false` to reject a connection
+(it applies to user dragging **and** to `chart.addEdge()`).

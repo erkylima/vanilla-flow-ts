@@ -1,33 +1,40 @@
+---
+title: Nodes
+sidebar_position: 4
+description: Every field of a node — header, content with HTML, per-node CSS, data and icon styling
+---
+
 # Nodes
 
-Cada item da lista `nodes` é um `NodeProps`:
+Each item of the `nodes` list is a `NodeProps`:
 
-| Propriedade | Tipo | Obrigatório | Descrição |
+| Property | Type | Required | Description |
 | --- | --- | --- | --- |
-| `id` | `number` | sim | identificador único do node |
-| `x`, `y` | `number` | sim | posição no diagrama (px, espaço do flow) |
-| `inputs` | `number` | sim | quantidade de portas de entrada |
-| `outputs` | `number` | sim | quantidade de portas de saída |
-| `header` | `string` | não | texto do cabeçalho do node |
-| `content` | `string` | não | corpo do node — **aceita HTML** |
-| `width`, `height` | `number` | não | dimensões fixas em px (padrão: 100 de largura) |
-| `data` | `Record<string, any>` | não | dados livres, úteis em callbacks |
-| `iconCss` | `string` | não | CSS aplicado à classe `icon` dentro do node |
-| `nodeCss` | `string` | não | CSS deste node, sobrepõe o `nodeCss` do diagrama |
-| `headerCss` | `string` | não | CSS do cabeçalho deste node |
-| `contentCss` | `string` | não | CSS do corpo deste node |
-| `nodeHoverCss` | `string` | não | CSS extra no estado hover |
-| `nodeActiveCss` | `string` | não | CSS extra no estado ativo (clique duplo) |
+| `id` | `number` | yes | unique node identifier |
+| `x`, `y` | `number` | yes | position on the diagram (px, flow space) |
+| `inputs` | `number` | yes | amount of input ports |
+| `outputs` | `number` | yes | amount of output ports |
+| `header` | `string` | no | node header text |
+| `content` | `string` | no | node body — **accepts HTML** |
+| `width`, `height` | `number` | no | fixed dimensions in px (default: 100 wide) |
+| `data` | `Record<string, any>` | no | free-form data, useful in callbacks |
+| `iconCss` | `string` | no | CSS applied to the `icon` class inside the node |
+| `nodeCss` | `string` | no | CSS for this node, overrides the diagram's `nodeCss` |
+| `headerCss` | `string` | no | CSS of this node's header |
+| `contentCss` | `string` | no | CSS of this node's body |
+| `nodeHoverCss` | `string` | no | extra CSS on hover |
+| `nodeActiveCss` | `string` | no | extra CSS on the active state (double click) |
 
-Cada node também expõe `getData()` e `setData()` para ler e gravar seus dados — ver [Callbacks e dados](./callbacks.md).
+Each node also exposes `getData()` and `setData()` to read and write its data
+— see [Callbacks and data](./callbacks.md).
 
-## O básico: header e content
+## The basics: header and content
 
 ```ts
 const chart = new FlowChart({
   nodes: [
     { id: 1, x: 100, y: 160, inputs: 0, outputs: 1, header: 'API', content: 'Lambda' },
-    { id: 2, x: 360, y: 160, inputs: 1, outputs: 0, header: 'DB',  content: 'DynamoDB' },
+    { id: 2, x: 360, y: 160, inputs: 1, outputs: 0, header: 'DB', content: 'DynamoDB' },
   ],
   edges: [
     { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
@@ -35,10 +42,10 @@ const chart = new FlowChart({
 });
 ```
 
-## Nodes com ícone e HTML no content
+## Nodes with icons and HTML in content
 
-O `content` é injetado como HTML dentro do node — é por aí que entram
-imagens, ícones e markup livre:
+`content` is injected as HTML inside the node — that's how images, icons and
+free markup get in:
 
 ```ts
 const nodes = [
@@ -52,10 +59,10 @@ const nodes = [
 ];
 ```
 
-O componente **não renderiza um elemento de ícone próprio**: o `iconCss`
-estiliza elementos com a classe `icon` que você coloca no `content` (o padrão
-do demo antigo era combinar uma `cssImports` com Font Awesome e
-`<i class="fa fa-database icon">` no content):
+The component **does not render its own icon element**: `iconCss` styles
+elements with the `icon` class that you put in `content` (the old demo's
+default was to combine a `cssImports` with Font Awesome and
+`<i class="fa fa-database icon">` in the content):
 
 ```ts
 const config = {
@@ -64,11 +71,11 @@ const config = {
       content: '<i class="fa fa-database icon"></i> DynamoDB' },
   ],
   edges: [],
-  cssImports: ['caminho/para/font-awesome.css'],
+  cssImports: ['path/to/font-awesome.css'],
 };
 ```
 
-## Largura, altura e CSS por node
+## Width, height and per-node CSS
 
 ```ts
 const nodes = [
@@ -81,12 +88,12 @@ const nodes = [
 ];
 ```
 
-O `nodeCss` do diagrama vale para todos; o do node sobrepõe. O mesmo vale
-para `headerCss` e `contentCss` (config geral vs. `headerCss`/`contentCss`
-do node). Estados extras: `nodeHoverCss` (mouse em cima) e `nodeActiveCss`
-(node em estado ativo, toggle por clique duplo).
+The diagram's `nodeCss` applies to all; the node's overrides it. The same goes
+for `headerCss` and `contentCss` (global config vs. the node's
+`headerCss`/`contentCss`). Extra states: `nodeHoverCss` (mouse over) and
+`nodeActiveCss` (node in the active state, toggled by double click).
 
-## Dados por node
+## Data per node
 
 ```ts
 const nodes = [
@@ -102,19 +109,19 @@ chart.onNodeClick = (node) => {
 };
 ```
 
-O `data` viaja até os callbacks (`onNodeClick`, `onEdgeClick`) e é o gancho
-para editar um node a partir de um modal — padrão completo em
-[Callbacks e dados](./callbacks.md) e no recipe de
-[Microsserviços AWS](./recipes/microsservicos-aws.md).
+The `data` travels to the callbacks (`onNodeClick`, `onEdgeClick`) and is the
+hook to edit a node from a modal — the full pattern in
+[Callbacks and data](./callbacks.md) and in the
+[AWS microservices](./recipes/aws-microservices.md) recipe.
 
 ## Gotchas
 
-- `id` é `number` na config, mas `getNode()` também aceita string ou o
-  elemento — a comparação é flexível.
-- Portas: `inputs`/`outputs` criam as portas na ordem; nas arestas da config
-  os alvos são **1-based** (`outputTarget: 1` = primeira porta de saída), na
-  API imperativa são **0-based** (`sourceHandle: 0`) — ver
-  [Arestas](./arestas.md) e [API imperativa](./api-imperativa.md).
-- Nodes redimensionáveis: quando selecionados, ganham uma alça no canto
-  inferior direito; o resize atualiza `props.width`/`props.height` e emite
-  `nodeResizeEnd` — ver [Interações](./interacoes.md).
+- `id` is a `number` in the config, but `getNode()` also accepts a string or
+  the element — the comparison is flexible.
+- Ports: `inputs`/`outputs` create the ports in order; in config edges the
+  targets are **1-based** (`outputTarget: 1` = first output port), in the
+  imperative API they are **0-based** (`sourceHandle: 0`) — see
+  [Edges](./edges.md) and [Imperative API](./imperative-api.md).
+- Resizable nodes: when selected, they gain a handle at the bottom-right
+  corner; the resize updates `props.width`/`props.height` and emits
+  `nodeResizeEnd` — see [Interactions](./interactions.md).

@@ -22,12 +22,12 @@ O diagrama já vem interativo: arraste os nodes, use a roda do mouse para o
 zoom (ou pinça em touch), clique duplo em uma conexão para removê-la e
 `Shift`+clique para selecionar em grupo.
 
-Quer ver um diagrama completo rodando? Veja o [exemplo vivo](./exemplo-vivo.md).
+Quer ver um diagrama completo rodando? Veja o [exemplo vivo](./live-example.md).
 
 ## Próximos passos
 
-- [Nodes](./nodes.md) e [Arestas](./arestas.md): todos os campos de cada item da config.
-- [Interações](./interacoes.md): seleção, marquee, teclado, reconexão e resize.
-- [Componentes visuais](./componentes-visuais.md): MiniMap, Controls, Panels e NodeToolbar prontos.
-- [API imperativa](./api-imperativa.md): criar, mover e remover nodes/conexões por código.
-- [Recipes de reúso](./recipes/microsservicos-aws.md): microsserviços AWS, pipeline batch e micro frontends — cada um com o diagrama ao vivo e a configuração completa.
+- [Nodes](./nodes.md) e [Arestas](./edges.md): todos os campos de cada item da config.
+- [Interações](./interactions.md): seleção, marquee, teclado, reconexão e resize.
+- [Componentes visuais](./visual-components.md): MiniMap, Controls, Panels e NodeToolbar prontos.
+- [API imperativa](./imperative-api.md): criar, mover e remover nodes/conexões por código.
+- [Recipes de reúso](./recipes/aws-microservices.md): microsserviços AWS, pipeline batch e micro frontends — cada um com o diagrama ao vivo e a configuração completa.

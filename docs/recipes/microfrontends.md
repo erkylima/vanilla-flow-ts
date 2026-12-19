@@ -1,25 +1,25 @@
 ---
-title: Composição de micro frontends
+title: Micro frontends composition
 sidebar_position: 3
-description: Recipe de reúso — fan-out de um gateway para serviços independentes, cada um servindo seu próprio frontend
+description: Reuse recipe — fan-out from a gateway to independent services, each serving its own frontend
 ---
 
-# Composição de micro frontends
+# Micro frontends composition
 
-Um shell na frente de um API Gateway roteia para serviços independentes, cada
-um servindo seu próprio frontend. O diagrama é um **fan-out**: um node com
-múltiplas saídas conectando caminhos paralelos — o padrão mais útil do
-recipe, porque todo diagrama de "um hub, N spokes" herda a mesma configuração.
+A shell in front of an API Gateway routes to independent services, each
+serving its own frontend. The diagram is a **fan-out**: one node with multiple
+outputs connecting parallel paths — the most useful pattern of the recipe,
+because every "one hub, N spokes" diagram inherits the same configuration.
 
-## O diagrama ao vivo
+## The live diagram
 
 import LiveDemo from '@site/src/components/LiveDemo';
 
 <LiveDemo variant="microfrontends" />
 
-<p className="vf-caption">O Gateway tem <code>outputs: 2</code> e cada conexão declara qual porta usa.</p>
+<p className="vf-caption">The Gateway has <code>outputs: 2</code> and each connection declares which port it uses.</p>
 
-## A configuração completa
+## The full configuration
 
 ```ts
 import { FlowChart, FlowChartConfig } from 'vanilla-flow';
@@ -33,7 +33,7 @@ const config: FlowChartConfig = {
     { id: 5, x: 500, y: 300, inputs: 1, outputs: 0, header: 'Cart UI',    content: 'Microfrontend B (S3/CloudFront)' },
   ],
   edges: [
-    // porta 1 do gateway → products; porta 2 → cart
+    // gateway port 1 → products; port 2 → cart
     { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
     { startNodeIndex: 1, endNodeIndex: 3, outputTarget: 2, inputTarget: 1 },
     { startNodeIndex: 2, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
@@ -47,26 +47,26 @@ const chart = new FlowChart(config);
 document.body.appendChild(chart);
 ```
 
-## Decisões de layout e styling
+## Layout and styling decisions
 
-- **Portas nomeadas pelo índice**: o gateway declara `outputs: 2` e cada
-  aresta escolhe a porta com `outputTarget` (1 = superior, 2 = inferior).
-  O leiaute em duas linhas (`y: 100` e `y: 300`) casa visualmente com as
-  duas portas — o desenho conta o roteamento sem anotações.
-- **Colunas por camada**: gateway (x 100), serviços (x 300) e frontends
-  (x 500). Camadas verticais = responsabilidades; é o mesmo truque do recipe
-  de microsserviços, só com dois caminhos paralelos.
-- **`outputTarget`/`inputTarget` são 1-based** e referenciam as portas na
-  ordem de criação (ver [Arestas](../arestas.md) e
-  [API imperativa](../api-imperativa.md), onde as handles são 0-based).
+- **Ports named by index**: the gateway declares `outputs: 2` and each edge
+  picks the port with `outputTarget` (1 = top, 2 = bottom). The two-row layout
+  (`y: 100` and `y: 300`) visually matches the two ports — the drawing tells
+  the routing without annotations.
+- **Columns per layer**: gateway (x 100), services (x 300) and frontends
+  (x 500). Vertical layers = responsibilities; it's the same trick as the
+  microservices recipe, just with two parallel paths.
+- **`outputTarget`/`inputTarget` are 1-based** and reference the ports in
+  creation order (see [Edges](../edges.md) and
+  [Imperative API](../imperative-api.md), where handles are 0-based).
 
-## Reúso
+## Reuse
 
-- **N spokes**: para 3+ serviços, aumente `outputs` do hub e repita o par
-  (service → UI) com `y` em passos de 100px. O marquee e a seleção em grupo
-  (ver [Interações](../interacoes.md)) deixam o usuário reorganizar os
-  spokes sem editar config.
-- **Adicionar um frontend em runtime**:
+- **N spokes**: for 3+ services, increase the hub's `outputs` and repeat the
+  pair (service → UI) with `y` in 100px steps. Marquee and group selection
+  (see [Interactions](../interactions.md)) let the user reorganize the spokes
+  without editing config.
+- **Add a frontend at runtime**:
 
 ```ts
 chart.addNode({ id: 6, x: 300, y: 500, inputs: 1, outputs: 1, header: 'Orders Service', content: 'AWS Lambda' });
@@ -75,6 +75,6 @@ chart.addEdge({ source: 1, target: 6, sourceHandle: 2, label: 'orders' });
 chart.addEdge({ source: 6, target: 7 });
 ```
 
-- **Roteamento condicional**: `validateConnection` pode recusar portas já
-  usadas (cada porta = uma rota), e o evento `connect` registra a escolha
-  para um backend de roteamento real — ver [Eventos](../eventos.md).
+- **Conditional routing**: `validateConnection` can reject already-used ports
+  (each port = one route), and the `connect` event records the choice for a
+  real routing backend — see [Events](../events.md).

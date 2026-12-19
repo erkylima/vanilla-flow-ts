@@ -1,0 +1,62 @@
+{
+  "home.description": {
+    "message": "Documentação da biblioteca vanilla-flow — Web Components para diagramas de fluxo interativos, sem framework e sem dependências de runtime",
+    "description": "Meta description da homepage"
+  },
+  "home.lede": {
+    "message": "Web Components para construir diagramas de fluxo interativos: API declarativa, interação completa (seleção, marquee, reconexão, teclado) e componentes visuais prontos — sem React e sem dependências de runtime.",
+    "description": "Texto de destaque da homepage"
+  },
+  "home.quickStart": {
+    "message": "Começo rápido",
+    "description": "Botão de ação da homepage"
+  },
+  "home.docs": {
+    "message": "Documentação",
+    "description": "Botão de ação da homepage"
+  },
+  "home.tryTitle": {
+    "message": "Experimente agora",
+    "description": "Título da seção de demo ao vivo"
+  },
+  "home.tryLede": {
+    "message": "Arraste os nodes, zome com a roda do mouse e dê clique duplo em uma conexão para removê-la. O diagrama abaixo é o mesmo exemplo da",
+    "description": "Texto da seção de demo ao vivo"
+  },
+  "home.liveExample": {
+    "message": "página de exemplo vivo",
+    "description": "Nome da página de exemplo vivo"
+  },
+  "home.demoCaption": {
+    "message": "Diagrama vanilla-flow rodando no site — Web Components puros, sem framework.",
+    "description": "Legenda do demo ao vivo da homepage"
+  },
+  "home.recipesTitle": {
+    "message": "Recipes de reúso",
+    "description": "Título da seção de recipes"
+  },
+  "home.recipesLede": {
+    "message": "Padrões de diagrama prontos para adaptar ao seu domínio — cada recipe traz a configuração completa, as decisões de layout e um demo ao vivo que acompanha o tema do site.",
+    "description": "Texto da seção de recipes"
+  },
+  "home.recipeAws": {
+    "message": "Microsserviços AWS",
+    "description": "Nome do recipe de microsserviços AWS"
+  },
+  "home.recipeBatch": {
+    "message": "Processamento batch",
+    "description": "Nome do recipe de batch processing"
+  },
+  "home.recipeMicrofrontends": {
+    "message": "Micro frontends",
+    "description": "Nome do recipe de micro frontends"
+  },
+  "home.recipeStreaming": {
+    "message": "Pipeline de eventos em tempo real",
+    "description": "Nome do recipe de pipeline de eventos"
+  },
+  "home.recipeCicd": {
+    "message": "Pipeline CI/CD",
+    "description": "Nome do recipe de pipeline CI/CD"
+  }
+}

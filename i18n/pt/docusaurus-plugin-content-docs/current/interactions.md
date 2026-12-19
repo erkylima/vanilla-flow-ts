@@ -56,6 +56,6 @@ edição.
 
 A seleção e a exclusão também são programáveis: `chart.getSelection()`,
 `chart.selectNodes(nodes)`, `chart.selectAll()`, `chart.clearSelection()` e
-`chart.deleteSelection()` — ver [API imperativa](./api-imperativa.md). Cada
+`chart.deleteSelection()` — ver [API imperativa](./imperative-api.md). Cada
 mudança emite `selectionChange`, o evento que os componentes visuais usam
-para se reposicionar (ver [Componentes visuais](./componentes-visuais.md)).
+para se reposicionar (ver [Componentes visuais](./visual-components.md)).
