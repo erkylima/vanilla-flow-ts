@@ -4,7 +4,7 @@
 
 # vanilla-flow
 
-**Web Components para diagramas de fluxo interativos — sem framework, sem dependências de runtime.**
+**Web Components for interactive flow diagrams — no framework, no runtime dependencies.**
 
 [![npm version](https://img.shields.io/npm/v/vanilla-flow.svg)](https://www.npmjs.com/package/vanilla-flow)
 [![CI](https://github.com/erkylima/vanilla-flow-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/erkylima/vanilla-flow-ts/actions/workflows/ci.yml)
@@ -13,26 +13,25 @@
 
 </div>
 
-Desenhe arquiteturas de fluxo — microsserviços AWS, pipelines de dados, composição de
-micro frontends, CI/CD — como **Web Components nativos**: uma API declarativa,
-interação completa com o mouse e teclado, e um visual "planta técnica" que acompanha
-o tema da sua aplicação (claro e escuro). Funciona em React, Vue, Angular ou em
-qualquer projeto puro — é só HTML no DOM.
+Draw flow architectures — AWS microservices, data pipelines, micro frontend composition,
+CI/CD — as **native Web Components**: a declarative API, full mouse and keyboard
+interaction, and a "blueprint" visual that follows your application's theme (light
+and dark). Works in React, Vue, Angular or any plain project — it's just HTML in the DOM.
 
-## ✨ Destaques
+## ✨ Highlights
 
-- **Sem framework e sem runtime deps** — zero dependências; o bundle é ESM puro com tipos.
-- **Interatividade de ponta**: drag & drop de nodes, pan/zoom, seleção simples e marquee,
-  reconexão de arraste, `Ctrl/Cmd+A`, teclado e touch.
-- **Componentes visuais prontos**: MiniMap, Controls, Panels e NodeToolbar sobre o node selecionado.
-- **Temas com CSS custom properties**: cada node, edge e o fundo expõem `--vf-*` —
-  re-tematize tudo com uma troca de variável, em tempo de execução, sem JavaScript.
-- **API imperativa**: crie, mova, remova e rotule nodes e conexões por código, com eventos
-  DOM padrão para cada mutação.
-- **Recipes de reúso**: padrões de diagrama completos (AWS, batch, micro frontends,
-  streaming de eventos, CI/CD) com configuração, decisões de layout e demo ao vivo.
+- **No framework and no runtime deps** — zero dependencies; the bundle is pure ESM with types.
+- **Top-tier interactivity**: node drag & drop, pan/zoom, single and marquee selection,
+  drag re-connection, `Ctrl/Cmd+A`, keyboard and touch.
+- **Ready-made visual components**: MiniMap, Controls, Panels and NodeToolbar over the selected node.
+- **Themes with CSS custom properties**: every node, edge and the background expose `--vf-*` —
+  re-theme everything with a single variable change, at runtime, without JavaScript.
+- **Imperative API**: create, move, remove and label nodes and connections from code, with
+  standard DOM events for every mutation.
+- **Reuse recipes**: complete diagram patterns (AWS, batch, micro frontends,
+  event streaming, CI/CD) with configuration, layout decisions and a live demo.
 
-## 🚀 Começo rápido
+## 🚀 Quick start
 
 ```bash
 npm install vanilla-flow
@@ -57,52 +56,52 @@ const config: FlowChartConfig = {
 };
 
 const chart = new FlowChart(config);
-document.body.appendChild(chart); // é isso — um <flow-chart> no DOM
+document.body.appendChild(chart); // that's it — one <flow-chart> in the DOM
 ```
 
-O mesmo diagrama, nos dois temas do site — o demo ao vivo da homepage:
+The same diagram, in both site themes — the homepage live demo:
 
-| Tema claro | Tema escuro |
+| Light theme | Dark theme |
 |---|---|
-| ![Homepage com o demo ao vivo em tema claro](images/preview1.png) | ![Homepage com o demo ao vivo em tema escuro](images/preview-dark.png) |
+| ![Homepage with the live demo in light theme](images/preview1.png) | ![Homepage with the live demo in dark theme](images/preview-dark.png) |
 
-Um dos recipes, o pipeline de eventos em tempo real — fan-in de fontes e fan-out
-para consumers, com o design "estação" descrito na documentação:
+One of the recipes, the real-time event pipeline — fan-in from sources and fan-out
+to consumers, with the "station" design described in the docs:
 
-![Recipe de pipeline de eventos com o design estação](images/preview-recipes.png)
+![Event pipeline recipe with the station design](images/preview-recipes.png)
 
-## 📚 Documentação
+## 📚 Documentation
 
-O site de documentação (Docusaurus) traz guias, referência e **demos ao vivo que
-acompanham o tema do site** — inclusive modo escuro:
+The docs site (Docusaurus) brings guides, reference and **live demos that follow the
+site theme** — including dark mode:
 
 | | |
 |---|---|
 | 🇬🇧 English | <https://vanilla-flow-ts.vercel.app> |
 | 🇧🇷 Português | <https://vanilla-flow-ts.vercel.app/pt/> |
 
-Na documentação você encontra: [instalação](docs/installation.md),
-[começo rápido](docs/getting-started.md), [referência de configuração](docs/configuration.md),
-[nodes](docs/nodes.md), [arestas](docs/edges.md), [callbacks](docs/callbacks.md),
-[API imperativa](docs/imperative-api.md), [eventos](docs/events.md),
-[interações](docs/interactions.md), [componentes visuais](docs/visual-components.md),
-[temas](docs/themes.md) e um [exemplo vivo](docs/live-example.md) com todos os recipes.
+In the docs you'll find: [installation](docs/installation.md),
+[quick start](docs/getting-started.md), [configuration reference](docs/configuration.md),
+[nodes](docs/nodes.md), [edges](docs/edges.md), [callbacks](docs/callbacks.md),
+[imperative API](docs/imperative-api.md), [events](docs/events.md),
+[interactions](docs/interactions.md), [visual components](docs/visual-components.md),
+[themes](docs/themes.md) and a [live example](docs/live-example.md) with all the recipes.
 
 ### Recipes
 
-| Recipe | Diagrama |
+| Recipe | Diagram |
 |---|---|
-| [Microsserviços AWS](docs/recipes/aws-microservices.md) | Gateway → Lambdas → DynamoDB, com ícones e dados por serviço |
-| [Processamento batch](docs/recipes/batch-processing.md) | Pipeline linear de estágios com espaçamento generoso |
-| [Micro frontends](docs/recipes/microfrontends.md) | Fan-out de um gateway com duas portas de entrada |
-| [Pipeline de eventos](docs/recipes/event-streaming.md) | Fontes convergindo em um event bus com fan-out para consumers |
-| [CI/CD pipeline](docs/recipes/cicd-pipeline.md) | Lanes de teste paralelas convergindo no build |
+| [AWS microservices](docs/recipes/aws-microservices.md) | Gateway → Lambdas → DynamoDB, with icons and per-service data |
+| [Batch processing](docs/recipes/batch-processing.md) | Linear pipeline of stages with generous spacing |
+| [Micro frontends](docs/recipes/microfrontends.md) | Fan-out from a gateway with two entry points |
+| [Event pipeline](docs/recipes/event-streaming.md) | Sources converging into an event bus with fan-out to consumers |
+| [CI/CD pipeline](docs/recipes/cicd-pipeline.md) | Parallel test lanes converging into the build |
 
-## 🎨 Temas
+## 🎨 Themes
 
-Cada parte do diagrama usa uma variável CSS `--vf-*` com fallback — o que significa que
-o mesmo diagrama se re-tematiza sozinho quando as variáveis mudam (ex.: troca de
-`data-theme` no `<html>`):
+Every part of the diagram uses a `--vf-*` CSS variable with a fallback — which means the
+same diagram re-themes itself when the variables change (e.g. flipping `data-theme`
+on `<html>`):
 
 ```css
 flow-chart {
@@ -112,35 +111,35 @@ flow-chart {
 }
 ```
 
-Configure também por código, no construtor: `theme: { '--vf-accent': '#e38b29' }`.
+You can also configure it from code, in the constructor: `theme: { '--vf-accent': '#e38b29' }`.
 
-## 🛠 Desenvolvimento
+## 🛠 Development
 
 ```bash
-npm install        # instala os workspaces (lib + site)
-npm run dev        # build:lib + Docusaurus em http://localhost:3000
-npm test           # testes da lib (vitest + jsdom)
-npm run typecheck  # verificação de tipos
-npm run build      # bundle da lib (dist/) + build estático do site (build/)
+npm install        # installs the workspaces (lib + site)
+npm run dev        # build:lib + Docusaurus at http://localhost:3000
+npm test           # lib tests (vitest + jsdom)
+npm run typecheck  # type checking
+npm run build      # lib bundle (dist/) + static site build (build/)
 ```
 
-Estrutura do monorepo (npm workspaces):
+Monorepo structure (npm workspaces):
 
-- `packages/vanilla-flow/` — a biblioteca, publicada no npm como `vanilla-flow`
-- `docs/` (EN) e `i18n/pt/` (PT) — documentação nos dois idiomas
-- `src/` — site Docusaurus: páginas, demos ao vivo (`src/components/LiveDemo.tsx`) e tema
-- `static/img/` — assets do site
+- `packages/vanilla-flow/` — the library, published on npm as `vanilla-flow`
+- `docs/` (EN) and `i18n/pt/` (PT) — documentation in both languages
+- `src/` — Docusaurus site: pages, live demos (`src/components/LiveDemo.tsx`) and theme
+- `static/img/` — site assets
 
-## 🤝 Contribuindo
+## 🤝 Contributing
 
-Issues e pull requests são bem-vindos! Antes de abrir um PR, rode
-`npm run typecheck`, `npm test` e `npm run build` (o site falha com links quebrados —
+Issues and pull requests are welcome! Before opening a PR, run
+`npm run typecheck`, `npm test` and `npm run build` (the site fails on broken links —
 `onBrokenLinks: 'throw'`).
 
-A publicação no npm é automática: uma tag `v<versão>` alinhada com
-`packages/vanilla-flow/package.json` dispara a workflow de release, que valida,
-testa e publica.
+Publishing to npm is automatic: a `v<version>` tag aligned with
+`packages/vanilla-flow/package.json` triggers the release workflow, which validates,
+tests and publishes.
 
-## 📄 Licença
+## 📄 License
 
 [MIT](LICENSE) © Érky Lima

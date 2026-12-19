@@ -1,33 +1,33 @@
 # vanilla-flow
 
-**Web Components para construir diagramas de fluxo interativos — sem framework, sem dependências de runtime.**
+**Web Components for building interactive flow diagrams — no framework, no runtime dependencies.**
 
 [![npm version](https://img.shields.io/npm/v/vanilla-flow.svg)](https://www.npmjs.com/package/vanilla-flow)
 [![Docs](https://img.shields.io/badge/docs-live%20demo-1D2530)](https://vanilla-flow-ts.vercel.app)
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](https://github.com/erkylima/vanilla-flow-ts/blob/main/LICENSE)
 
-Biblioteca core do [vanilla-flow-ts](https://github.com/erkylima/vanilla-flow-ts): desenhe
-arquiteturas de fluxo — microsserviços, pipelines de dados, micro frontends, CI/CD — como
-**Web Components nativos**. Um `<flow-chart>` no DOM, interação completa com mouse, teclado
-e touch, e temas via CSS custom properties (`--vf-*`) que re-tematizam o diagrama em tempo
-de execução. Funciona em React, Vue, Angular ou em qualquer projeto puro.
+The core library behind [vanilla-flow-ts](https://github.com/erkylima/vanilla-flow-ts): draw
+flow architectures — microservices, data pipelines, micro frontends, CI/CD — as
+**native Web Components**. One `<flow-chart>` in the DOM, full interaction with mouse, keyboard
+and touch, and themes via CSS custom properties (`--vf-*`) that re-theme the diagram at
+runtime. Works in React, Vue, Angular or any plain project.
 
-## 📚 Documentação
+## 📚 Documentation
 
-Guia completo com demos ao vivo que acompanham o tema do site (claro e escuro):
+Complete guide with live demos that follow the site theme (light and dark):
 
 | | |
 |---|---|
 | 🇬🇧 English | <https://vanilla-flow-ts.vercel.app> |
 | 🇧🇷 Português | <https://vanilla-flow-ts.vercel.app/pt/> |
 
-## 🚀 Instalação
+## 🚀 Installation
 
 ```bash
 npm install vanilla-flow
 ```
 
-## Uso rápido
+## Quick start
 
 ```ts
 import { FlowChart, FlowChartConfig } from 'vanilla-flow';
@@ -48,13 +48,13 @@ const config: FlowChartConfig = {
 };
 
 const chart = new FlowChart(config);
-document.body.appendChild(chart); // é isso — um <flow-chart> no DOM
+document.body.appendChild(chart); // that's it — one <flow-chart> in the DOM
 ```
 
-## Componentes
+## Components
 
-`FlowChart` (principal), `NodeComponent`, `EdgesComponent`, `FlowBackground`, `FlowMiniMap`,
-`FlowControls`, `FlowPanels` e `FlowNodeToolbar` — todos expõem variáveis CSS `--vf-*`:
+`FlowChart` (main), `NodeComponent`, `EdgesComponent`, `FlowBackground`, `FlowMiniMap`,
+`FlowControls`, `FlowPanels` and `FlowNodeToolbar` — all expose `--vf-*` CSS variables:
 
 ```css
 flow-chart {
@@ -64,6 +64,6 @@ flow-chart {
 }
 ```
 
-## 📄 Licença
+## 📄 License
 
 [MIT](https://github.com/erkylima/vanilla-flow-ts/blob/main/LICENSE) © Érky Lima

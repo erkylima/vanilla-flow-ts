@@ -1,9 +1,25 @@
 {
   "name": "vanilla-flow",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": false,
   "license": "MIT",
-  "description": "Web Components para construir diagramas de fluxo interativos",
+  "description": "Web Components for building interactive flow diagrams",
+  "keywords": [
+    "flowchart",
+    "flow-chart",
+    "diagram",
+    "workflow",
+    "graph",
+    "web-components",
+    "webcomponents",
+    "typescript",
+    "vanilla-js",
+    "interactive",
+    "aws",
+    "microservices",
+    "microfrontends",
+    "pipeline"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/erkylima/vanilla-flow-ts"
