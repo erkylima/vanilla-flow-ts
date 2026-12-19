@@ -31,11 +31,11 @@ vanilla-flow-ts/
 │   ├── components/LiveDemo.tsx     # Demos ao vivo (variants: tema/componentes/recipes)
 │   └── css/custom.css              # Tema "planta técnica" (papel claro, sem dark mode)
 ├── static/img/                     # Assets estáticos (ícones AWS etc.)
-├── docusaurus.config.js            # Config do site (pt-BR, url/baseUrl para deploy S3)
+├── docusaurus.config.js            # Config do site (EN/PT, url/baseUrl do site na Vercel)
 ├── sidebars.js                     # Sidebar da documentação
 ├── vitest.config.ts                # Testes da lib (ambiente jsdom)
 ├── tsconfig.json                   # TypeScript da lib (include: packages/vanilla-flow)
-└── .github/workflows/              # CI (testes + build do site), deploy (S3) e publish (tag)
+└── .github/workflows/              # CI (testes + build do site) e publish (tag)
 ```
 
 ## Comandos Essenciais (npm scripts)
@@ -113,7 +113,7 @@ Web Components usam eventos do DOM padrão (`addEventListener`, `dispatchEvent`)
 - **Biblioteca**: `npm run build:lib` roda tsc com `--emitDeclarationOnly` (tipos em `dist/`) + esbuild que bundla `packages/vanilla-flow/src/public-api.ts` em `dist/index.js` (ESM). O bundle esbuild é necessário porque o tsc emite imports relativos sem extensão, que o webpack do Docusaurus rejeita ("fully specified"); não mexer no manifest da lib para resolver isso
 - **Site**: Docusaurus (webpack) consome o `dist/` da lib via workspace `vanilla-flow`; MDX em `docs/` e páginas React em `src/`
 - **Testes**: vitest (jsdom) a partir da raiz, cobrindo `packages/vanilla-flow/tests/`
-- **Deploy**: push em `main` dispara `.github/workflows/deploy.yml`, que builda e sincroniza `build/` para o S3 (`aws s3 sync build`)
+- **Deploy**: o site é publicado na Vercel (`https://vanilla-flow-ts.vercel.app`), que builda o Docusaurus (EN + PT) a cada push — o antigo workflow de deploy para o S3 foi removido em 2026-12-19
 
 ## Notas Importantes
 

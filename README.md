@@ -9,7 +9,7 @@
 [![npm version](https://img.shields.io/npm/v/vanilla-flow.svg)](https://www.npmjs.com/package/vanilla-flow)
 [![CI](https://github.com/erkylima/vanilla-flow-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/erkylima/vanilla-flow-ts/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-live%20demo-1D2530)](https://erkylima.github.io)
+[![Docs](https://img.shields.io/badge/docs-live%20demo-1D2530)](https://vanilla-flow-ts.vercel.app)
 
 </div>
 
@@ -78,8 +78,8 @@ acompanham o tema do site** — inclusive modo escuro:
 
 | | |
 |---|---|
-| 🇬🇧 English | <https://erkylima.github.io> |
-| 🇧🇷 Português | <https://erkylima.github.io/pt/> |
+| 🇬🇧 English | <https://vanilla-flow-ts.vercel.app> |
+| 🇧🇷 Português | <https://vanilla-flow-ts.vercel.app/pt/> |
 
 Na documentação você encontra: [instalação](docs/installation.md),
 [começo rápido](docs/getting-started.md), [referência de configuração](docs/configuration.md),

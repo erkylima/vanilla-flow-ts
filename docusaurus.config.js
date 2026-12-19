@@ -82,7 +82,7 @@ const ui = {
 const config = {
   title: 'vanilla-flow',
   tagline: ui.tagline[locale],
-  url: 'https://erkylima.github.io',
+  url: 'https://vanilla-flow-ts.vercel.app',
   baseUrl: '/',
   favicon: '/img/logo.svg',
   onBrokenLinks: 'throw',
@@ -94,8 +94,8 @@ const config = {
 
   // Inglês é o idioma principal; pt traduz docs e UI. O label "Português"
   // vem de i18n.localeConfigs (locales aceita apenas strings). O pt é
-  // servido em /pt/... — o deploy para o S3 continua sincronizando o
-  // build/ inteiro, então nenhuma mudança de infra é necessária.
+  // servido em /pt/... — o site é publicado na Vercel, que builda o
+  // projeto inteiro (EN + PT) sem workflow de deploy próprio.
   i18n: {
     defaultLocale: 'en',
     locales: ['en', 'pt'],
