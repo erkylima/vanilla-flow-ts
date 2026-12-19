@@ -12,6 +12,7 @@ Cada conexão liga dois nodes pelas posições na lista `nodes` (começando em 1
 | `type` | `EdgeType` | `bezier` (padrão), `straight` ou `smoothstep` |
 | `label` | `string` | texto exibido no meio da aresta |
 | `data` | `any` | dados opcionais associados à aresta |
+| `animate` | `boolean` | anima pacotes de dados percorrendo a aresta |
 
 Além das conexões declaradas, o usuário pode criar arestas arrastando da porta de saída de um node até a porta de entrada de outro, e removê-las com clique duplo sobre a linha.
 
@@ -58,6 +59,31 @@ const config = {
 - `smoothstep`: escada com cantos arredondados (`borderRadius` padrão 5).
 - `label`: um `<text>` SVG no ponto médio da aresta — útil para contracts
   entre estágios (recipes de [batch](./recipes/batch-processing.md)).
+
+## Fluxo de dados animado
+
+Com `animate: true`, pacotes brilhantes percorrem a aresta em velocidade
+constante — o dado flutando visivelmente do node emissor ao receptor. Dois
+pacotes por aresta em fases opostas dão a sensação de fluxo contínuo, e cada
+pacote nasce com fade no emissor e morre com fade no receptor. A cor segue o
+tema: `--vf-packet` se definido, senão `--vf-accent`.
+
+```ts
+const config = {
+  nodes: [/* ... */],
+  edges: [
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1,
+      animate: true },
+  ],
+};
+```
+
+Os pacotes seguem a geometria atual da aresta — arrastar nodes ou dar zoom
+mantém a animação grudada na linha. `prefers-reduced-motion` desativa.
+O padrão completo está no recipe de
+[Microsserviços AWS](./recipes/aws-microservices.md) — payloads vivem no
+`data` de cada node (herdado a cada hop), trafegam pelas arestas animadas e
+aparecem em um painel e em uma sidebar editável aberta no clique duplo.
 
 ## Criação e remoção pelo usuário
 

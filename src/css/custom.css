@@ -119,8 +119,10 @@ pre {
   color: var(--site-muted);
 }
 
-/* Frame do diagrama ao vivo — moldura de tinta sobre papel */
+/* Frame do diagrama ao vivo — moldura de tinta sobre papel. relative
+   ancora a sidebar de dados (recipe AWS) dentro do frame. */
 .vf-demo {
+  position: relative;
   border: 1px solid var(--site-frame-border);
   background-color: var(--site-frame-bg);
   height: 440px;
@@ -147,6 +149,82 @@ pre {
 .vf-demo flow-chart edges-component .edge-label {
   fill: var(--ifm-font-color-base);
   stroke: var(--site-frame-bg);
+}
+
+/* Sidebar de dados do recipe AWS — abre no duplo clique de um node, com o
+   payload em campos editáveis (gravam de volta no `data` do node via
+   setData). Painel de papel com tinta do tema, igual aos FlowPanels. */
+.vf-data-sidebar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 210px;
+  background-color: var(--vf-demo-panel-bg);
+  border-right: 1px solid var(--site-frame-border);
+  box-shadow: var(--vf-demo-shadow-strong);
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--vf-demo-ink);
+  overflow-y: auto;
+  z-index: 12;
+}
+
+.vf-data-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.vf-data-sidebar-title {
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vf-data-sidebar-close {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--site-frame-border);
+  border-radius: 4px;
+  background-color: var(--vf-demo-node-bg);
+  color: var(--vf-demo-ink);
+  cursor: pointer;
+}
+
+.vf-data-sidebar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.vf-data-sidebar-key {
+  flex-shrink: 0;
+  font-family: var(--ifm-font-family-monospace, monospace);
+  font-size: 11px;
+  color: var(--site-muted);
+}
+
+.vf-data-sidebar-row input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--site-frame-border);
+  border-radius: 3px;
+  background-color: var(--vf-demo-node-bg);
+  color: var(--vf-demo-ink);
+  font-family: var(--ifm-font-family-monospace, monospace);
+  font-size: 11px;
+  padding: 3px 6px;
+}
+
+.vf-data-sidebar-empty {
+  color: var(--site-muted);
 }
 
 /* Homepage */

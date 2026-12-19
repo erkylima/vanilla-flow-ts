@@ -13,14 +13,18 @@ serves any architecture you want to document.
 
 ## The live diagram
 
-Double-click a node to see its data in the panel (the old demo's pattern,
-adapted to a panel instead of a modal):
+Packets animate along every connection — the data visibly floating from
+service to service (`animate: true` on each edge). The payload itself lives
+in each node's `data`: every hop inherits the previous service's data and
+adds its own. The top-right panel displays the transmitted data as it reaches
+each service, and a double click on a node opens an editable data sidebar
+(see [Callbacks and data](../callbacks.md) for the pattern):
 
 import LiveDemo from '@site/src/components/LiveDemo';
 
 <LiveDemo variant="aws" />
 
-<p className="vf-caption">Nodes with icons in <code>content</code> (HTML) and per-service data in <code>data</code>.</p>
+<p className="vf-caption">Data packets flow between services; nodes carry icons in <code>content</code> (HTML) and data in <code>data</code> — inherited hop by hop, displayed in the panel and in the double-click sidebar.</p>
 
 ## The full configuration
 
@@ -35,29 +39,37 @@ const awsIcon = (file: string, label: string) =>
      <span>${label}</span>
    </div>`;
 
+// The data is inherited hop by hop: each service adds its own fields to
+// the payload received from the previous one (explicit spread).
+const baseData = { user: 'erky', trace_id: 'a1b2c3' };
+const authData = { ...baseData, auth: true, route: '/orders' };
+const tokenData = { ...authData, token: 'jwt.eyJhbGciOiJIUzI1NiIsInR5cCI6' };
+const execData = { ...tokenData, status: 200, ms: 42 };
+const storedData = { ...execData, table: 'orders', stored: true };
+
 const nodes = [
   { id: 1, x: 100, y: 200, inputs: 0, outputs: 1,
     content: awsIcon('aws-cloudfront-icon.jpeg', 'React App'),
-    data: { auth: true, connection_interface: 'arn:aws:cognito-idp:...:userpool/us-east-1_aBcDeFGHi' } },
+    data: baseData },
   { id: 2, x: 300, y: 200, inputs: 1, outputs: 1,
     content: awsIcon('aws-api-gateway-icon.png', 'AWS API Gateway'),
-    data: { auth: true } },
+    data: authData },
   { id: 3, x: 500, y: 150, inputs: 1, outputs: 1,
     content: awsIcon('aws-cognito-icon.png', 'Amazon Cognito'),
-    data: { auth: true } },
+    data: tokenData },
   { id: 4, x: 700, y: 250, inputs: 1, outputs: 1,
     content: awsIcon('aws-lambda-icon.png', 'Amazon Lambda'),
-    data: { auth: true } },
+    data: execData },
   { id: 5, x: 950, y: 200, inputs: 1, outputs: 0,
     content: awsIcon('aws-dynamodb-icon.png', 'Amazon DynamoDB'),
-    data: { auth: true } },
+    data: storedData },
 ];
 
 const edges = [
-  { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
-  { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
-  { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
-  { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1 },
+  { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, animate: true },
+  { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1, animate: true },
+  { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1, animate: true },
+  { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1, animate: true },
 ];
 
 const config: FlowChartConfig = {
@@ -65,8 +77,9 @@ const config: FlowChartConfig = {
   edges,
   nodeCss: 'background-color: #fff; border: 1px solid #1D2530; width: 140px;',
   headerCss: 'background-color: #171E26; color: #FAFAF7; font-size: 12px;',
-  // onNodeClick fires on double click (see docs/callbacks.md)
-  onNodeClick: (node) => console.log(node.props.data),
+  // onNodeClick fires on double click (see docs/callbacks.md) — in the
+  // live demo it opens the editable data sidebar for that node
+  onNodeClick: (node) => console.log(node.getData()),
 };
 
 const chart = new FlowChart(config);
@@ -87,9 +100,16 @@ document.body.appendChild(chart);
 - **`width: 140px` in `nodeCss`** gives room for icon + label without squeezing
   the text; the dark header (`#171E26`) over white paper is the "technical
   drawing" theme of the demo.
-- **`data` per node**: each service carries its metadata (ARNs, flags). The
-  callback reads it with `node.getData()` — the same pattern serves an edit
-  modal (see [Callbacks and data](../callbacks.md)).
+- **Inherited `data` per node**: each service's payload grows one field-set
+  per hop — the config above shows the explicit spreads. The live demo reads
+  it with `node.getData()`, shows the transmitted data in a top-right
+  `FlowPanels` card and opens an editable sidebar on double click (writing
+  back with `setData()` — see [Callbacks and data](../callbacks.md)).
+- **Animated flow**: `animate: true` on the edges sends glowing packets along
+  each connection, so the reader sees data traveling through the architecture
+  without any extra code. The packet color follows the theme
+  (`--vf-packet`, else `--vf-accent`) — see
+  [Edges](../edges.md#animated-data-flow).
 
 ## Reuse
 

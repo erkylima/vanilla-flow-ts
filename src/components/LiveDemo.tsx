@@ -48,6 +48,17 @@ const STAGE_THEME: Record<string, string> = {
   'background-color': 'var(--vf-demo-grid)',
 };
 
+// A história dos dados do recipe AWS: cada serviço herda o payload do hop
+// anterior (spread explícito) e acrescenta o seu. O dado vive só no `data`
+// do node — o pacote animado da edge mostra o fluxo, o card do canto
+// superior direito exibe o payload que chega a cada hop e o duplo clique
+// abre uma sidebar editável dos dados do node.
+const baseData = { user: 'erky', trace_id: 'a1b2c3' };
+const authData = { ...baseData, auth: true, route: '/orders' };
+const tokenData = { ...authData, token: 'jwt.eyJhbGciOiJIUzI1NiIsInR5cCI6' };
+const execData = { ...tokenData, status: 200, ms: 42 };
+const storedData = { ...execData, table: 'orders', stored: true };
+
 const awsIcon = (file: string, label: string) =>
   `<div style="display: flex; flex-direction: column; align-items: center;"><img src="/img/${file}" height="50" alt="${label}"/><span>${label}</span></div>`;
 
@@ -84,40 +95,21 @@ const componentesConfig: FlowChartConfig = {
   theme: CHART_THEME,
 };
 
-// Arquitetura de microsserviços AWS — portada do demo antigo
+// Arquitetura de microsserviços AWS — o payload cresce a cada hop: o que o
+// node emissor acrescenta é o que o próximo herda (ver os spreads acima).
 const awsConfig: FlowChartConfig = {
   nodes: [
-    {
-      id: 1, x: 100, y: 200, inputs: 0, outputs: 1,
-      content: awsIcon('aws-cloudfront-icon.jpeg', 'Aplicação React'),
-      data: { auth: true, connection_interface: 'arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_aBcDeFGHi' },
-    },
-    {
-      id: 2, x: 300, y: 200, inputs: 1, outputs: 1,
-      content: awsIcon('aws-api-gateway-icon.png', 'AWS API Gateway'),
-      data: { auth: true, connection_interface: 'arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_aBcDeFGHi' },
-    },
-    {
-      id: 3, x: 500, y: 150, inputs: 1, outputs: 1,
-      content: awsIcon('aws-cognito-icon.png', 'Amazon Cognito'),
-      data: { auth: true, connection_interface: 'arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_aBcDeFGHi' },
-    },
-    {
-      id: 4, x: 700, y: 250, inputs: 1, outputs: 1,
-      content: awsIcon('aws-lambda-icon.png', 'Amazon Lambda'),
-      data: { auth: true, connection_interface: 'arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_aBcDeFGHi' },
-    },
-    {
-      id: 5, x: 950, y: 200, inputs: 1, outputs: 0,
-      content: awsIcon('aws-dynamodb-icon.png', 'Amazon DynamoDB'),
-      data: { auth: true, connection_interface: 'arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_aBcDeFGHi' },
-    },
+    { id: 1, x: 100, y: 200, inputs: 0, outputs: 1, content: awsIcon('aws-cloudfront-icon.jpeg', 'Aplicação React'), data: baseData },
+    { id: 2, x: 300, y: 200, inputs: 1, outputs: 1, content: awsIcon('aws-api-gateway-icon.png', 'AWS API Gateway'), data: authData },
+    { id: 3, x: 500, y: 150, inputs: 1, outputs: 1, content: awsIcon('aws-cognito-icon.png', 'Amazon Cognito'), data: tokenData },
+    { id: 4, x: 700, y: 250, inputs: 1, outputs: 1, content: awsIcon('aws-lambda-icon.png', 'Amazon Lambda'), data: execData },
+    { id: 5, x: 950, y: 200, inputs: 1, outputs: 0, content: awsIcon('aws-dynamodb-icon.png', 'Amazon DynamoDB'), data: storedData },
   ],
   edges: [
-    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
-    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
-    { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
-    { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, animate: true },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1, animate: true },
+    { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1, animate: true },
+    { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1, animate: true },
   ],
   nodeCss: AWS_NODE_CSS,
   headerCss: AWS_HEADER_CSS,
@@ -244,6 +236,7 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
     if (!host) return;
 
     let disposed = false;
+    let cycleTimer: number | undefined;
 
     // Import dinâmico: vanilla-flow registra os custom elements no carregamento
     // do módulo e toca em `customElements`, que não existe no Node durante o
@@ -305,22 +298,95 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
       }
 
       if (variant === 'aws') {
-        // onNodeClick dispara no clique duplo (ver docs/callbacks.md)
+        // Card do canto superior direito: exibe o dado trafegando pela
+        // cadeia — a cada hop o payload que chega ao serviço. 3,2 s ≈ o
+        // tempo que um pacote animado leva para cruzar uma aresta (~200 px
+        // a 70 px/s), então o card "chega" junto com o ponto.
         const panels = new FlowPanels();
         panels.setAttribute('position', 'top-right');
         chart.wrapper.appendChild(panels);
-        panels.textContent = 'clique duplo em um node para ver os dados';
 
+        const chain = chart.getNodeElements() as NodeComponent[];
+        const labelOf = (node: NodeComponent) =>
+          node.props.header ?? String(node.props.content ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const render = (index: number) => {
+          const node = chain[((index % chain.length) + chain.length) % chain.length];
+          const data = node.getData();
+          panels.textContent = data
+            ? `${labelOf(node)} · ${Object.entries(data).map(([key, value]) => `${key}: ${String(value)}`).join(' · ')}`
+            : labelOf(node);
+        };
+
+        // Sidebar de dados, aberta no duplo clique: o payload do node em
+        // campos editáveis que gravam de volta via setData().
+        const sidebar = document.createElement('aside');
+        sidebar.className = 'vf-data-sidebar';
+        sidebar.hidden = true;
+        host.appendChild(sidebar);
+
+        const openSidebar = (node: NodeComponent) => {
+          sidebar.innerHTML = '';
+          const header = document.createElement('div');
+          header.className = 'vf-data-sidebar-header';
+          const title = document.createElement('span');
+          title.className = 'vf-data-sidebar-title';
+          title.textContent = labelOf(node);
+          const close = document.createElement('button');
+          close.type = 'button';
+          close.className = 'vf-data-sidebar-close';
+          close.textContent = '×';
+          close.setAttribute('aria-label', 'Fechar sidebar de dados');
+          close.addEventListener('click', () => {
+            sidebar.hidden = true;
+          });
+          header.appendChild(title);
+          header.appendChild(close);
+          sidebar.appendChild(header);
+
+          const data = node.getData();
+          if (data) {
+            for (const [key, value] of Object.entries(data)) {
+              const row = document.createElement('label');
+              row.className = 'vf-data-sidebar-row';
+              const keyEl = document.createElement('span');
+              keyEl.className = 'vf-data-sidebar-key';
+              keyEl.textContent = key;
+              const input = document.createElement('input');
+              input.type = 'text';
+              input.value = String(value);
+              input.addEventListener('change', () => node.setData({ ...node.getData(), [key]: input.value }));
+              row.appendChild(keyEl);
+              row.appendChild(input);
+              sidebar.appendChild(row);
+            }
+          } else {
+            const empty = document.createElement('div');
+            empty.className = 'vf-data-sidebar-empty';
+            empty.textContent = 'este node não tem dados';
+            sidebar.appendChild(empty);
+          }
+          sidebar.hidden = false;
+        };
+
+        let hop = -1;
+        cycleTimer = window.setInterval(() => {
+          hop += 1;
+          render(hop);
+        }, 3200);
+        render(0);
+
+        // onNodeClick dispara no clique duplo (ver docs/callbacks.md)
         chart.onNodeClick = (node: NodeComponent) => {
-          const label = node.props.header ?? String(node.props.content ?? '').replace(/<[^>]+>/g, '').trim();
-          const keys = Object.keys(node.props.data ?? {});
-          panels.textContent = `${label}${keys.length ? ` · ${keys.join(', ')}` : ''}`;
+          hop = chain.indexOf(node);
+          render(hop);
+          openSidebar(node);
         };
       }
     });
 
     return () => {
       disposed = true;
+      if (cycleTimer !== undefined) window.clearInterval(cycleTimer);
       host.innerHTML = '';
     };
   }, [variant]);

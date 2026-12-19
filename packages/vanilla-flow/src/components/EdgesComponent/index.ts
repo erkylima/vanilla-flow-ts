@@ -19,6 +19,14 @@ export interface Edge {
     type?: EdgeType;
     data?: any;
     label?: string;
+    animate?: boolean;
+}
+
+interface Packet {
+    path: SVGPathElement;
+    dot: SVGCircleElement;
+    /** offset de fase (0–1) para múltiplos pacotes na mesma aresta */
+    phase: number;
 }
 
 interface EdgeExchange {
@@ -41,6 +49,9 @@ export class EdgesComponent extends HTMLElement {
     private reconnecting: Edge | null = null;
     private currentOutputIndex: number = -1;
     private currentStartNode: NodeComponent | null = null;
+    private readonly packets: Packet[] = [];
+    private packetRaf: number | null = null;
+    private static readonly PACKET_SPEED = 70; // px/s ao longo da aresta
 
     constructor(props: EdgeProps) {
         super();
@@ -137,6 +148,10 @@ export class EdgesComponent extends HTMLElement {
                 text-anchor: middle;
                 pointer-events: none;
             }
+            .edge-packet {
+                fill: var(--vf-packet, var(--vf-accent, rgba(168, 168, 168, 0.9)));
+                pointer-events: none;
+            }
         </style>
         `;
 
@@ -180,6 +195,10 @@ export class EdgesComponent extends HTMLElement {
 
         this.edgeElements.push(exchange);
 
+        if (active.animate) {
+            this.createPackets(exchange);
+        }
+
         edgeContainer.addEventListener('dblclick', () => {
             this.removeEdgeById(active.id!);
         });
@@ -217,7 +236,50 @@ export class EdgesComponent extends HTMLElement {
         this.edgeElements.splice(index, 1);
         this.props.actives.splice(index, 1);
         this.props.flowchart.getConfig().edges.splice(index, 1);
+        for (let i = this.packets.length - 1; i >= 0; i--) {
+            if (this.packets[i].path === edgeElement.elementPath) this.packets.splice(i, 1);
+        }
+        if (this.packets.length === 0 && this.packetRaf !== null) {
+            cancelAnimationFrame(this.packetRaf);
+            this.packetRaf = null;
+        }
         return true;
+    }
+
+    private createPackets(exchange: EdgeExchange): void {
+        if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        // dois pacotes em fases opostas dão a sensação de fluxo contínuo
+        for (const phase of [0, 0.5]) {
+            const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            dot.setAttribute('class', 'edge-packet');
+            dot.setAttribute('r', '3');
+            exchange.elementContainer.appendChild(dot);
+            this.packets.push({ path: exchange.elementPath, dot, phase });
+        }
+        this.startPacketLoop();
+    }
+
+    private startPacketLoop(): void {
+        if (this.packetRaf !== null || this.packets.length === 0) return;
+
+        const loop = () => {
+            const now = performance.now();
+            this.packets.forEach((packet) => {
+                const total = packet.path.getTotalLength();
+                const durationMs = Math.max(1400, (total / EdgesComponent.PACKET_SPEED) * 1000);
+                const progress = ((now / durationMs) + packet.phase) % 1;
+                const point = packet.path.getPointAtLength(progress * total);
+                packet.dot.setAttribute('cx', String(point.x));
+                packet.dot.setAttribute('cy', String(point.y));
+                // fade nas pontas: o pacote "nasce" no emissor e "morre" no receptor
+                const fade = Math.min(1, progress * 5, (1 - progress) * 5);
+                packet.dot.setAttribute('opacity', String(0.1 + 0.9 * fade));
+            });
+            this.packetRaf = requestAnimationFrame(loop);
+        };
+        this.packetRaf = requestAnimationFrame(loop);
     }
 
     updateEdgePositions() {
