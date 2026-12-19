@@ -48,16 +48,20 @@ const STAGE_THEME: Record<string, string> = {
   'background-color': 'var(--vf-demo-grid)',
 };
 
-// A história dos dados do recipe AWS: cada serviço herda o payload do hop
-// anterior (spread explícito) e acrescenta o seu. O dado vive só no `data`
-// do node — o pacote animado da edge mostra o fluxo, o card do canto
-// superior direito exibe o payload que chega a cada hop e o duplo clique
-// abre uma sidebar editável dos dados do node.
-const baseData = { user: 'erky', trace_id: 'a1b2c3' };
-const authData = { ...baseData, auth: true, route: '/orders' };
-const tokenData = { ...authData, token: 'jwt.eyJhbGciOiJIUzI1NiIsInR5cCI6' };
-const execData = { ...tokenData, status: 200, ms: 42 };
-const storedData = { ...execData, table: 'orders', stored: true };
+// A história dos dados do recipe AWS: cada node tem seus próprios dados —
+// um const com os seus valores, sem share por spread. Um punhado de chaves
+// trafega pela cadeia (`flowingKeys`): cada node herda o valor mais recente
+// do upstream para essas chaves, dinamicamente recalculado a cada edição.
+// Os demais campos (auth, route, status…) pertencem só ao seu node —
+// editar um campo próprio muda apenas aquele node.
+const flowingKeys = ['user', 'trace_id', 'token'];
+const nodeOwnData: Array<Record<string, unknown>> = [
+  { user: 'erky', trace_id: 'a1b2c3' }, // React App — emissor do payload
+  { auth: true, route: '/orders' }, // API Gateway
+  { token: 'jwt.eyJhbGciOiJIUzI1NiIsInR5cCI6' }, // Cognito
+  { status: 200, ms: 42 }, // Lambda
+  { table: 'orders', stored: true }, // DynamoDB
+];
 
 const awsIcon = (file: string, label: string) =>
   `<div style="display: flex; flex-direction: column; align-items: center;"><img src="/img/${file}" height="50" alt="${label}"/><span>${label}</span></div>`;
@@ -95,15 +99,16 @@ const componentesConfig: FlowChartConfig = {
   theme: CHART_THEME,
 };
 
-// Arquitetura de microsserviços AWS — o payload cresce a cada hop: o que o
-// node emissor acrescenta é o que o próximo herda (ver os spreads acima).
+// Arquitetura de microsserviços AWS — o `data` de cada node é o seu const
+// próprio; as chaves em `flowingKeys` são herdadas dinamicamente do upstream
+// (ver o engine no effect abaixo).
 const awsConfig: FlowChartConfig = {
   nodes: [
-    { id: 1, x: 100, y: 200, inputs: 0, outputs: 1, content: awsIcon('aws-cloudfront-icon.jpeg', 'Aplicação React'), data: baseData },
-    { id: 2, x: 300, y: 200, inputs: 1, outputs: 1, content: awsIcon('aws-api-gateway-icon.png', 'AWS API Gateway'), data: authData },
-    { id: 3, x: 500, y: 150, inputs: 1, outputs: 1, content: awsIcon('aws-cognito-icon.png', 'Amazon Cognito'), data: tokenData },
-    { id: 4, x: 700, y: 250, inputs: 1, outputs: 1, content: awsIcon('aws-lambda-icon.png', 'Amazon Lambda'), data: execData },
-    { id: 5, x: 950, y: 200, inputs: 1, outputs: 0, content: awsIcon('aws-dynamodb-icon.png', 'Amazon DynamoDB'), data: storedData },
+    { id: 1, x: 100, y: 200, inputs: 0, outputs: 1, content: awsIcon('aws-cloudfront-icon.jpeg', 'Aplicação React'), data: nodeOwnData[0] },
+    { id: 2, x: 300, y: 200, inputs: 1, outputs: 1, content: awsIcon('aws-api-gateway-icon.png', 'AWS API Gateway'), data: nodeOwnData[1] },
+    { id: 3, x: 500, y: 150, inputs: 1, outputs: 1, content: awsIcon('aws-cognito-icon.png', 'Amazon Cognito'), data: nodeOwnData[2] },
+    { id: 4, x: 700, y: 250, inputs: 1, outputs: 1, content: awsIcon('aws-lambda-icon.png', 'Amazon Lambda'), data: nodeOwnData[3] },
+    { id: 5, x: 950, y: 200, inputs: 1, outputs: 0, content: awsIcon('aws-dynamodb-icon.png', 'Amazon DynamoDB'), data: nodeOwnData[4] },
   ],
   edges: [
     { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, animate: true },
