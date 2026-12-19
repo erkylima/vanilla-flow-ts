@@ -322,12 +322,14 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
             : labelOf(node);
         };
 
-        // Sidebar de dados, aberta no duplo clique: o payload do node em
-        // campos editáveis. Editar um campo propaga o valor para os nodes
-        // seguintes da cadeia — o dado evolui na sequência, então a
-        // alteração sobrevive nos hops adiante. O botão "Salvar" (ou
-        // trocar/fechar a sidebar) consolida os campos pendentes lidos do
-        // DOM no momento, então edições em nodes diferentes não se perdem.
+        // Hand-over de dados: cada node tem seu const próprio e as chaves
+        // em `flowingKeys` (user, trace_id, token) são herdadas do upstream
+        // mais próximo que as possui — recalculadas dinamicamente a cada
+        // edição. Editar um campo próprio muda só o node; editar um valor
+        // herdado cria um override no node editado (a herança recalcula nos
+        // seguintes). A sidebar (duplo clique) mostra o payload efetivo em
+        // campos editáveis; "Salvar" (ou trocar/fechar a sidebar) consolida
+        // os pendentes lidos do DOM no momento.
         const sidebar = document.createElement('aside');
         sidebar.className = 'vf-data-sidebar';
         sidebar.hidden = true;
@@ -335,23 +337,59 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
 
         let sidebarNode: NodeComponent | null = null;
 
-        const applyEdit = (node: NodeComponent, key: string, value: string) => {
-          const index = chain.indexOf(node);
-          for (let i = index; i < chain.length; i += 1) {
-            const target = chain[i];
-            target.setData({ ...(target.getData() ?? {}), [key]: value });
+        // Overrides por node: nascem ao editar um valor que não pertence ao
+        // seu const (campo de herança ou alheio àquele node).
+        const overrides: Array<Record<string, unknown>> = nodeOwnData.map(() => ({}));
+
+        // Payload efetivo de cada node: as chaves em `flowingKeys` herdam o
+        // valor mais recente do upstream (walk do índice atual para o 0 —
+        // dinâmico, recalculado a cada mudança), e os campos próprios +
+        // overrides do node são sobrepostos ao final.
+        const effectiveData = (): Record<string, unknown>[] => {
+          const source = nodeOwnData.map((own, i) => ({ ...own, ...overrides[i] }));
+          return source.map((_, i) => {
+            const merged: Record<string, unknown> = {};
+            for (const key of flowingKeys) {
+              for (let j = i; j >= 0; j -= 1) {
+                if (Object.prototype.hasOwnProperty.call(source[j], key)) {
+                  merged[key] = source[j][key];
+                  break;
+                }
+              }
+            }
+            return { ...merged, ...source[i] };
+          });
+        };
+
+        const syncData = () => {
+          const effective = effectiveData();
+          chain.forEach((node, i) => node.setData(effective[i]));
+          return effective;
+        };
+
+        // Roteia a edição: campo do const próprio do node → muda só ele
+        // (herdado adiante se a chave trafega); valor herdado ou alheio →
+        // override no node editado. Depois recalcula e sincroniza tudo.
+        const applyEdit = (index: number, key: string, value: string) => {
+          if (Object.prototype.hasOwnProperty.call(nodeOwnData[index], key)) {
+            nodeOwnData[index][key] = value;
+          } else {
+            overrides[index][key] = value;
           }
+          syncData();
+          render(index); // o card já mostra o novo payload do node
         };
 
         // O DOM é a fonte de verdade: lê o valor vivo de cada campo da
-        // sidebar aberta (mesmo sem blur/change) e propaga adiante.
+        // sidebar aberta (mesmo sem blur/change) e grava.
         const flushSidebarEdits = () => {
           const node = sidebarNode;
           if (!node) return;
+          const index = chain.indexOf(node);
           sidebar.querySelectorAll('.vf-data-sidebar-row').forEach((row) => {
             const key = row.getAttribute('data-key');
             const input = row.querySelector('input');
-            if (key && input) applyEdit(node, key, input.value);
+            if (key && input) applyEdit(index, key, input.value);
           });
         };
 
@@ -412,12 +450,13 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
           sidebar.appendChild(status);
           save.addEventListener('click', () => {
             flushSidebarEdits();
-            status.textContent = 'dados gravados e propagados nos nodes seguintes';
+            status.textContent = 'dados gravados na cadeia';
           });
 
           sidebar.hidden = false;
         };
 
+        syncData(); // nodes começam com o payload efetivo (herança já aplicada)
         let hop = -1;
         cycleTimer = window.setInterval(() => {
           hop += 1;
