@@ -83,7 +83,7 @@ chart.wrapper.appendChild(minimap);
 
 Barra de botões com zoom in, zoom out, ajustar à tela e bloquear interações
 (o lock desativa pan, arrasto, zoom *e o teclado* do diagrama — o mesmo
-campo público `chart.locked`, ver [Interações](./interacoes.md)).
+campo público `chart.locked`, ver [Interações](./interactions.md)).
 
 ```ts
 const controls = new FlowControls({

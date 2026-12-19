@@ -51,7 +51,7 @@ chart.addEventListener('nodesChange', () => console.log(audit.join(' | ')));
 **UI reativa** — painéis e toolbars usam exatamente esse padrão: o
 `selectionChange` reposiciona a `FlowNodeToolbar` e atualiza o texto dos
 `FlowPanels` (ver o exemplo completo em
-[Componentes visuais](./componentes-visuais.md) e o código do site em
+[Componentes visuais](./visual-components.md) e o código do site em
 `src/components/LiveDemo.tsx`).
 
 **Persistência** — `viewportChange` é o evento certo para salvar a posição do

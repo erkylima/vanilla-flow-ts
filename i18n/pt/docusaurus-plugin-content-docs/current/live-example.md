@@ -1,6 +1,6 @@
 # Exemplo vivo
 
-Um diagrama rodando agora, exatamente com os valores da seção [Temas](./temas.md):
+Um diagrama rodando agora, exatamente com os valores da seção [Temas](./themes.md):
 
 import LiveDemo from '@site/src/components/LiveDemo';
 
@@ -36,7 +36,9 @@ document.body.appendChild(chart);
 O mesmo componente `LiveDemo` deste site renderiza os outros diagramas da
 documentação — cada recipe tem o seu:
 
-- [Microsserviços AWS](./recipes/microsservicos-aws.md) — nodes com ícone e dados por serviço.
+- [Microsserviços AWS](./recipes/aws-microservices.md) — nodes com ícone e dados por serviço.
 - [Processamento batch](./recipes/batch-processing.md) — pipeline linear de estágios.
 - [Micro frontends](./recipes/microfrontends.md) — fan-out de um gateway com duas portas.
-- [Componentes visuais](./componentes-visuais.md) — o diagrama com MiniMap, Controls, Panels e NodeToolbar.
+- [Pipeline de eventos em tempo real](./recipes/event-streaming.md) — fontes convergindo em um event bus.
+- [Pipeline CI/CD](./recipes/cicd-pipeline.md) — lanes de teste paralelas convergindo no build.
+- [Componentes visuais](./visual-components.md) — o diagrama com MiniMap, Controls, Panels e NodeToolbar.

@@ -19,9 +19,9 @@ Tudo que o `FlowChart` aceita está no objeto de configuração:
 | `snapToGrid` | `boolean` | não | alinha o arrasto ao grid |
 | `snapGrid` | `[number, number]` | não | tamanho do grid em pixels (padrão 20×20) |
 | `background` | `'dots' \| 'lines' \| 'grid' \| false \| options` | não | padrão de fundo do diagrama (padrão: pontos) |
-| `theme` | `Record<string, string>` | não | variáveis `--vf-*` aplicadas ao diagrama (ver [Temas](./temas.md)) |
+| `theme` | `Record<string, string>` | não | variáveis `--vf-*` aplicadas ao diagrama (ver [Temas](./themes.md)) |
 
-Detalhes de cada grupo nas páginas a seguir: [Nodes](./nodes.md), [Arestas](./arestas.md), [Callbacks e dados](./callbacks.md), [Interações](./interacoes.md) e [Temas](./temas.md).
+Detalhes de cada grupo nas páginas a seguir: [Nodes](./nodes.md), [Arestas](./edges.md), [Callbacks e dados](./callbacks.md), [Interações](./interactions.md) e [Temas](./themes.md).
 
 ## Gotchas da configuração
 
@@ -35,7 +35,7 @@ Detalhes de cada grupo nas páginas a seguir: [Nodes](./nodes.md), [Arestas](./a
   o zoom. Para um fundo totalmente limpo, combine
   `background: false` com `flowCss: 'background-image: none;'`.
 - **`theme` sem prefixo**: chaves como `accent` viram `--vf-accent`; já o
-  `--vf-` explícito passa direto. Ver [Temas](./temas.md).
+  `--vf-` explícito passa direto. Ver [Temas](./themes.md).
 - **`edgeCss` é um `CSSStyleSheet`** (não string): construa com
   `new CSSStyleSheet()` e `insertRule`, ou use o padrão de cores das arestas
   via tema.

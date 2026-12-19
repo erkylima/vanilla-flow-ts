@@ -1,25 +1,25 @@
 ---
-title: Processamento batch com workers
+title: Batch processing with workers
 sidebar_position: 2
-description: Recipe de reúso — pipeline em lotes (S3, Glue, Batch, Redshift) com nodes rotulados por header e content
+description: Reuse recipe — batch pipeline (S3, Glue, Batch, Redshift) with nodes labeled by header and content
 ---
 
-# Processamento batch com workers
+# Batch processing with workers
 
-Um pipeline em lotes: dados caem no S3, o Glue transforma, o Batch processa em
-paralelo e o resultado vai para o Redshift. É o recipe mais simples dos três —
-e o melhor ponto de partida quando o seu diagrama é um **pipeline linear** com
-estágios nomeados.
+A batch pipeline: data lands in S3, Glue transforms, Batch processes in
+parallel and the result goes to Redshift. It's the simplest recipe of the set
+— and the best starting point when your diagram is a **linear pipeline** with
+named stages.
 
-## O diagrama ao vivo
+## The live diagram
 
 import LiveDemo from '@site/src/components/LiveDemo';
 
 <LiveDemo variant="batch" />
 
-<p className="vf-caption">Pipeline linear: cada node é um estágio do lote, do bucket raw ao warehouse.</p>
+<p className="vf-caption">Linear pipeline: each node is a stage of the batch, from the raw bucket to the warehouse.</p>
 
-## A configuração completa
+## The full configuration
 
 ```ts
 import { FlowChart, FlowChartConfig } from 'vanilla-flow';
@@ -46,30 +46,29 @@ const chart = new FlowChart(config);
 document.body.appendChild(chart);
 ```
 
-## Decisões de layout e styling
+## Layout and styling decisions
 
-- **`header` + `content` com papéis fixos**: o header é o *papel* do estágio
-  (Raw Data, ETL Job…) e o content é o *serviço* que executa (S3, Glue…).
-  Esse par vira um mini-DDL de leitura: todo node do pipeline conta a mesma
-  história em duas linhas.
-- **Pipeline linear**: todos os nodes em `y: 200`, `x` crescente e uma única
-  aresta entre estágios consecutivos — o desenho fica legível sem overlays.
-  Para um leiaute mais alto, use o grid de snap (`snapToGrid`) e posicione em
-  múltiplas linhas.
-- **Sem ícones**: pipeline linear se lê bem só com texto; os ícones do recipe
-  de microsserviços só se justificam quando o catálogo de serviços é visual.
-- **Espaçamento de 200px** entre estágios dá respiração para as arestas
-  `bezier` (padrão) e para rótulos, se você adicionar `label` neles.
+- **`header` + `content` with fixed roles**: the header is the stage's *role*
+  (Raw Data, ETL Job…) and the content is the *service* executing it (S3,
+  Glue…). That pair becomes a readable mini-DDL: every node of the pipeline
+  tells the same story in two lines.
+- **Linear pipeline**: all nodes at `y: 200`, growing `x` and a single edge
+  between consecutive stages — the drawing stays readable without overlays.
+  For a taller layout, use the snap grid (`snapToGrid`) and position across
+  multiple rows.
+- **No icons**: a linear pipeline reads well with text alone; the icons of the
+  microservices recipe only pay off when the service catalog is visual.
+- **200px spacing** between stages gives breathing room for `bezier` (default)
+  edges and for labels, if you add `label` on them.
 
-## Reúso
+## Reuse
 
-- **Paralelismo de workers**: troque o estágio único por um leiaute em
-  colunas — um node "Dispatch" com `outputs: N` conectando N workers iguais e
-  um "Collect" com `inputs: N` (o padrão de fan-out está em
-  [Arestas](../arestas.md) e no recipe de
-  [micro frontends](./microfrontends.md)).
-- **Progresso do lote**: ouça `nodesChange`/`selectionChange` e marque o
-  estágio atual via `chart.updateNode(id, { data: { status: 'running' } })` —
-  ver [API imperativa](../api-imperativa.md).
-- **Labels nas arestas**: `chart.addEdge({ source: 1, target: 2, label: 'lote diário' })`
-  documenta o contrato entre estágios direto no diagrama.
+- **Worker parallelism**: swap the single stage for a column layout — a
+  "Dispatch" node with `outputs: N` connecting N identical workers and a
+  "Collect" with `inputs: N` (the fan-out pattern is in
+  [Edges](../edges.md) and the [micro frontends](./microfrontends.md) recipe).
+- **Batch progress**: listen to `nodesChange`/`selectionChange` and mark the
+  current stage via `chart.updateNode(id, { data: { status: 'running' } })` —
+  see [Imperative API](../imperative-api.md).
+- **Edge labels**: `chart.addEdge({ source: 1, target: 2, label: 'daily batch' })`
+  documents the contract between stages right in the diagram.

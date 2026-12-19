@@ -12,8 +12,8 @@ permissions:
 
 jobs:
   publish:
-    environment: site
     runs-on: ubuntu-latest
+    environment: site
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

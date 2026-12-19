@@ -88,7 +88,7 @@ chart.fitView();                            // bounds = todos os nodes, padding 
 ```
 
 Para salvar a posição do usuário, escute `viewportChange` e grave
-`chart.getViewport()` — ver [Eventos](./eventos.md).
+`chart.getViewport()` — ver [Eventos](./events.md).
 
 ## Coordenadas
 
@@ -139,4 +139,4 @@ function importChart(chart: FlowChart, state: ReturnType<typeof exportChart>) {
 
 O evento `nodesChange` avisa a UI a cada mudança programática — o mesmo
 gancho que usam `FlowMiniMap` e `FlowPanels` (ver
-[Componentes visuais](./componentes-visuais.md)).
+[Componentes visuais](./visual-components.md)).

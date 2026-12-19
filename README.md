@@ -1,122 +1,146 @@
-# Biblioteca UI Node Based para Criação de Páginas de Fluxo
+<div align="center">
 
-Este projeto é uma biblioteca UI baseada em Web Components e TypeScript, projetada para facilitar a criação de páginas de fluxo em aplicações web. Ele fornece componentes reutilizáveis e customizáveis que podem ser facilmente integrados em qualquer projeto web.
+<img src="static/img/logo.svg" alt="vanilla-flow logo" width="96" height="96" />
 
-## Pré-visualização
+# vanilla-flow
 
-![Preview 1](https://github.com/erkylima/vanilla-flow-ts/blob/main/images/preview1.png?raw=true)
+**Web Components para diagramas de fluxo interativos — sem framework, sem dependências de runtime.**
 
-## Instalação
+[![npm version](https://img.shields.io/npm/v/vanilla-flow.svg)](https://www.npmjs.com/package/vanilla-flow)
+[![CI](https://github.com/erkylima/vanilla-flow-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/erkylima/vanilla-flow-ts/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-live%20demo-1D2530)](https://erkylima.github.io)
 
-Para começar a usar a biblioteca, instale-a via npm:
+</div>
 
-`npm install vanilla-flow`
+Desenhe arquiteturas de fluxo — microsserviços AWS, pipelines de dados, composição de
+micro frontends, CI/CD — como **Web Components nativos**: uma API declarativa,
+interação completa com o mouse e teclado, e um visual "planta técnica" que acompanha
+o tema da sua aplicação (claro e escuro). Funciona em React, Vue, Angular ou em
+qualquer projeto puro — é só HTML no DOM.
 
-## Uso
+## ✨ Destaques
 
-Após a instalação, você pode importar os componentes desejados em seu projeto e começar a usá-los. Por exemplo:
-```typescript
-import { FlowChart, FlowChartConfig } from "vanilla-flow";
+- **Sem framework e sem runtime deps** — zero dependências; o bundle é ESM puro com tipos.
+- **Interatividade de ponta**: drag & drop de nodes, pan/zoom, seleção simples e marquee,
+  reconexão de arraste, `Ctrl/Cmd+A`, teclado e touch.
+- **Componentes visuais prontos**: MiniMap, Controls, Panels e NodeToolbar sobre o node selecionado.
+- **Temas com CSS custom properties**: cada node, edge e o fundo expõem `--vf-*` —
+  re-tematize tudo com uma troca de variável, em tempo de execução, sem JavaScript.
+- **API imperativa**: crie, mova, remova e rotule nodes e conexões por código, com eventos
+  DOM padrão para cada mutação.
+- **Recipes de reúso**: padrões de diagrama completos (AWS, batch, micro frontends,
+  streaming de eventos, CI/CD) com configuração, decisões de layout e demo ao vivo.
 
-const nodesConfig = [
-    { id: 1, x: 200, y: 160, inputs: 0, outputs: 2 },
-    { id: 2, x: 400, y: 260, inputs: 1, outputs: 1 },
-    { id: 3, x: 400, y: 60, inputs: 1, outputs: 1 },
-    { id: 4, x: 700, y: 160, inputs: 2, outputs: 2 },
-    { id: 5, x: 1000, y: 160, inputs: 1, outputs: 0 },
-    { id: 6, x: 1200, y: 260, inputs: 1, outputs: 0 },
-];
+## 🚀 Começo rápido
 
-const edgesConfig = [
-    { startNodeIndex: 1, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
-    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 2, inputTarget: 1 },
-    { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
-    { startNodeIndex: 2, endNodeIndex: 4, outputTarget: 1, inputTarget: 2 },
-    { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1 },
-    { startNodeIndex: 4, endNodeIndex: 6, outputTarget: 2, inputTarget: 1 },
-];
-
-const flowChartConfig: FlowChartConfig = {
-    nodes: nodesConfig,
-    edges: edgesConfig,
-};
-
-const flowChart = new FlowChart(flowChartConfig);
-document.body.appendChild(flowChart);
+```bash
+npm install vanilla-flow
 ```
 
-## Notas
+```ts
+import { FlowChart, FlowChartConfig } from 'vanilla-flow';
 
-- Esta biblioteca utiliza Web Components, portanto, certifique-se de que seu projeto suporte Custom Elements.
-- O TypeScript é recomendado para melhor experiência de desenvolvimento, mas também pode ser utilizado em projetos JavaScript puro.
-- Os exemplos fornecidos são básicos; consulte a documentação para opções avançadas de configuração.
-- Para integração com frameworks como React, Vue ou Angular, utilize wrappers ou adapte a utilização conforme a necessidade.
-- Caso encontre algum problema, verifique se as dependências estão atualizadas e se não há conflitos de versão.
+const config: FlowChartConfig = {
+  nodes: [
+    { id: 1, x: 60,  y: 160, inputs: 0, outputs: 2, header: 'API Gateway' },
+    { id: 2, x: 320, y: 60,  inputs: 1, outputs: 1, header: 'Auth Lambda' },
+    { id: 3, x: 320, y: 260, inputs: 1, outputs: 1, header: 'Orders Lambda' },
+    { id: 4, x: 600, y: 160, inputs: 2, outputs: 0, header: 'DynamoDB' },
+  ],
+  edges: [
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 1, endNodeIndex: 3, outputTarget: 2, inputTarget: 1 },
+    { startNodeIndex: 2, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 2 },
+  ],
+};
 
-## Desenvolvimento
+const chart = new FlowChart(config);
+document.body.appendChild(chart); // é isso — um <flow-chart> no DOM
+```
 
-Para iniciar o desenvolvimento local, siga estas etapas:
+O mesmo diagrama, nos dois temas do site — o demo ao vivo da homepage:
 
-1. Clone este repositório:
+| Tema claro | Tema escuro |
+|---|---|
+| ![Homepage com o demo ao vivo em tema claro](images/preview1.png) | ![Homepage com o demo ao vivo em tema escuro](images/preview-dark.png) |
 
-git clone https://github.com/erkylima/vanilla-flow-ts.git
+Um dos recipes, o pipeline de eventos em tempo real — fan-in de fontes e fan-out
+para consumers, com o design "estação" descrito na documentação:
 
-2. Navegue até o diretório do projeto:
+![Recipe de pipeline de eventos com o design estação](images/preview-recipes.png)
 
-cd vanilla-flow-ts
+## 📚 Documentação
 
-3. Instale as dependências:
+O site de documentação (Docusaurus) traz guias, referência e **demos ao vivo que
+acompanham o tema do site** — inclusive modo escuro:
 
-npm install
+| | |
+|---|---|
+| 🇬🇧 English | <https://erkylima.github.io> |
+| 🇧🇷 Português | <https://erkylima.github.io/pt/> |
 
-4. Inicie o site de documentação:
+Na documentação você encontra: [instalação](docs/installation.md),
+[começo rápido](docs/getting-started.md), [referência de configuração](docs/configuration.md),
+[nodes](docs/nodes.md), [arestas](docs/edges.md), [callbacks](docs/callbacks.md),
+[API imperativa](docs/imperative-api.md), [eventos](docs/events.md),
+[interações](docs/interactions.md), [componentes visuais](docs/visual-components.md),
+[temas](docs/themes.md) e um [exemplo vivo](docs/live-example.md) com todos os recipes.
 
-`npm run dev`
+### Recipes
 
-Este comando reconstrói a biblioteca e inicia o servidor de desenvolvimento do
-Docusaurus em `http://localhost:3000`, com hot-reload. O site na raiz do
-repositório é a documentação oficial da biblioteca.
+| Recipe | Diagrama |
+|---|---|
+| [Microsserviços AWS](docs/recipes/aws-microservices.md) | Gateway → Lambdas → DynamoDB, com ícones e dados por serviço |
+| [Processamento batch](docs/recipes/batch-processing.md) | Pipeline linear de estágios com espaçamento generoso |
+| [Micro frontends](docs/recipes/microfrontends.md) | Fan-out de um gateway com duas portas de entrada |
+| [Pipeline de eventos](docs/recipes/event-streaming.md) | Fontes convergindo em um event bus com fan-out para consumers |
+| [CI/CD pipeline](docs/recipes/cicd-pipeline.md) | Lanes de teste paralelas convergindo no build |
 
-## Estrutura do projeto
+## 🎨 Temas
 
-- `packages/vanilla-flow/` — a biblioteca (publicada no npm como `vanilla-flow`)
-- `docs/` — páginas de documentação em MDX
-- `src/` — páginas React e componentes do site (Docusaurus), incluindo os demos ao vivo (`src/components/LiveDemo.tsx`)
-- `static/img/` — assets estáticos servidos pelo site
-- O repositório usa npm workspaces: o site importa `vanilla-flow` e o `build:lib` gera um bundle ESM + tipos que o webpack do Docusaurus resolve
+Cada parte do diagrama usa uma variável CSS `--vf-*` com fallback — o que significa que
+o mesmo diagrama se re-tematiza sozinho quando as variáveis mudam (ex.: troca de
+`data-theme` no `<html>`):
 
-## Testes
+```css
+flow-chart {
+  --vf-node-bg: #ffffff;
+  --vf-node-border: #1d2530;
+  --vf-accent: #e38b29;
+}
+```
 
-A biblioteca possui testes unitários com Vitest e jsdom:
+Configure também por código, no construtor: `theme: { '--vf-accent': '#e38b29' }`.
 
-`npm test` para rodar uma vez, ou `npm run test:watch` no modo watch.
+## 🛠 Desenvolvimento
 
-## Build
+```bash
+npm install        # instala os workspaces (lib + site)
+npm run dev        # build:lib + Docusaurus em http://localhost:3000
+npm test           # testes da lib (vitest + jsdom)
+npm run typecheck  # verificação de tipos
+npm run build      # bundle da lib (dist/) + build estático do site (build/)
+```
 
-Para construir o site de documentação (saída em `build/`):
+Estrutura do monorepo (npm workspaces):
 
-`npm run build`
+- `packages/vanilla-flow/` — a biblioteca, publicada no npm como `vanilla-flow`
+- `docs/` (EN) e `i18n/pt/` (PT) — documentação nos dois idiomas
+- `src/` — site Docusaurus: páginas, demos ao vivo (`src/components/LiveDemo.tsx`) e tema
+- `static/img/` — assets do site
 
-Para construir apenas a biblioteca (saída em `packages/vanilla-flow/dist/`):
+## 🤝 Contribuindo
 
-`npm run build:lib`
+Issues e pull requests são bem-vindos! Antes de abrir um PR, rode
+`npm run typecheck`, `npm test` e `npm run build` (o site falha com links quebrados —
+`onBrokenLinks: 'throw'`).
 
-## Contribuindo
+A publicação no npm é automática: uma tag `v<versão>` alinhada com
+`packages/vanilla-flow/package.json` dispara a workflow de release, que valida,
+testa e publica.
 
-Contribuições são bem-vindas! Sinta-se à vontade para abrir problemas (issues) ou enviar pull requests com melhorias.
+## 📄 Licença
 
-Para publicar a biblioteca no npm, execute na raiz do repositório:
-
-`npm publish -w vanilla-flow`
-
-O comando limpa o `dist/`, reconstrói a biblioteca e publica (definido no `prepublishOnly`).
-
-Ou deixe a CI fazer: crie uma tag `v<versão>` alinhada com a versão em
-`packages/vanilla-flow/package.json` (ex.: `v1.1.0`) e a workflow
-`Publish to npm` valida a tag, roda os testes e publica no npm.
-A publicação exige o secret `NPM_TOKEN` (token de automação do npm)
-configurado no repositório.
-
-## Licença
-
-Este projeto está licenciado sob a MIT License.
+[MIT](LICENSE) © Érky Lima

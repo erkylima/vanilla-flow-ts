@@ -15,7 +15,7 @@ Cada conexão liga dois nodes pelas posições na lista `nodes` (começando em 1
 
 Além das conexões declaradas, o usuário pode criar arestas arrastando da porta de saída de um node até a porta de entrada de outro, e removê-las com clique duplo sobre a linha.
 
-Na API imperativa, a mesma conexão é declarada por `source`/`target` — ver [API imperativa](./api-imperativa.md).
+Na API imperativa, a mesma conexão é declarada por `source`/`target` — ver [API imperativa](./imperative-api.md).
 
 ## Múltiplas saídas e entradas
 
@@ -66,7 +66,7 @@ const config = {
   `validateConnection` da config também vale aqui.
 - Remover: clique duplo sobre a linha da aresta.
 - Reconectar: arraste a porta de saída de uma conexão existente até outra
-  porta de entrada — ver [Interações](./interacoes.md).
+  porta de entrada — ver [Interações](./interactions.md).
 
 Os eventos `connectStart`, `connect`, `connectEnd` e `reconnect` acompanham
-o ciclo — ver [Eventos](./eventos.md).
+o ciclo — ver [Eventos](./events.md).

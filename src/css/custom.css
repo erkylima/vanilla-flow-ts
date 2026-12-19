@@ -5,8 +5,10 @@
  */
 
 /* =========================================================================
-   Tema "planta técnica" — identidade do app demo:
-   papel #FAFAF7 · tinta #1D2530 · acento laranja #E38B29 · mono do sistema
+   Tema "planta técnica" — identidade do site:
+   papel #FAFAF7 · tinta #1D2530 · acento laranja #E38B29 · mono do sistema.
+   O modo dark inverte o papel: papel escuro #13171D com tinta clara,
+   mantendo o acento laranja (com um tom um pouco mais claro para leitura).
    ========================================================================= */
 
 :root {
@@ -33,24 +35,94 @@
   --ifm-footer-background-color: #fafaf7;
   --ifm-code-font-size: 95%;
   --docusaurus-highlighted-code-line-bg: rgba(227, 139, 41, 0.12);
+
+  /* Cromos do site que dependem do tema (moldura, texto secundário, bordas) */
+  --site-frame-border: #1d2530;
+  --site-frame-bg: #fafaf7;
+  --site-muted: #56606b;
+  --site-code-border: #e2e2da;
+
+  /* Demos ao vivo (LiveDemo) — os configs referenciam estas variáveis em
+     nodeCss/headerCss/theme, então os diagramas acompanham o data-theme
+     do Docusaurus sem nenhum JS de detecção. Valores em light batem
+     exatamente com os padrões da lib (--vf-*), então o look claro não muda. */
+  --vf-demo-paper: #fafaf7;
+  --vf-demo-ink: #1d2530;
+  --vf-demo-node-bg: #ffffff;
+  --vf-demo-node-border: #1d2530;
+  --vf-demo-header-bg: #171e26;
+  --vf-demo-header-color: #fafaf7;
+  --vf-demo-panel-bg: #fafaf7;
+  --vf-demo-accent: #e38b29;
+  --vf-demo-hover-bg: rgba(29, 37, 48, 0.08);
+  --vf-demo-shadow: 0 1px 4px rgba(29, 37, 48, 0.18);
+  --vf-demo-shadow-strong: 0 2px 8px rgba(29, 37, 48, 0.35);
+  --vf-demo-grid: rgba(29, 37, 48, 0.35);
+  --vf-demo-selected-bg: rgba(227, 139, 41, 0.12);
+  /* Papéis do design "estação" dos novos recipes (source → core → sink) */
+  --vf-demo-role-source: #3e5c76;
+  --vf-demo-role-core: #e38b29;
+  --vf-demo-role-sink: #1d2530;
+}
+
+/* Modo dark: papel escuro, tinta clara, acento laranja mantido */
+[data-theme='dark'] {
+  --ifm-color-primary: #e89a4d;
+  --ifm-color-primary-dark: #d98a3c;
+  --ifm-color-primary-darker: #cc8034;
+  --ifm-color-primary-darkest: #ab6a2b;
+  --ifm-color-primary-light: #eda964;
+  --ifm-color-primary-lighter: #efb478;
+  --ifm-color-primary-lightest: #f2c494;
+
+  --ifm-background-color: #13171d;
+  --ifm-background-surface-color: #1a202a;
+  --ifm-font-color-base: #d8e0e9;
+  --ifm-font-color-base-inverse: #13171d;
+
+  --ifm-navbar-background-color: #10141a;
+  --ifm-footer-background-color: #10141a;
+  --docusaurus-highlighted-code-line-bg: rgba(227, 139, 41, 0.18);
+
+  --site-frame-border: #38424f;
+  --site-frame-bg: #13171d;
+  --site-muted: #97a3b1;
+  --site-code-border: #2a3340;
+
+  --vf-demo-paper: #13171d;
+  --vf-demo-ink: #d8e0e9;
+  --vf-demo-node-bg: #1f2630;
+  --vf-demo-node-border: #3a4552;
+  --vf-demo-header-bg: #0c1015;
+  --vf-demo-header-color: #f0f4f8;
+  --vf-demo-panel-bg: #1a202a;
+  --vf-demo-accent: #e89a4d;
+  --vf-demo-hover-bg: rgba(216, 224, 233, 0.1);
+  --vf-demo-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  --vf-demo-shadow-strong: 0 2px 8px rgba(0, 0, 0, 0.6);
+  --vf-demo-grid: rgba(216, 224, 233, 0.16);
+  --vf-demo-selected-bg: rgba(227, 139, 41, 0.2);
+  --vf-demo-role-source: #7fa6c9;
+  --vf-demo-role-core: #e89a4d;
+  --vf-demo-role-sink: #b9c5d3;
 }
 
 /* Blocos de código com a linha fina da "planta técnica" */
 pre {
-  border: 1px solid #e2e2da;
+  border: 1px solid var(--site-code-border);
 }
 
 /* Caption de exemplos ao vivo */
 .vf-caption {
   margin-top: 0.75rem;
   font-size: 0.85rem;
-  color: #56606b;
+  color: var(--site-muted);
 }
 
 /* Frame do diagrama ao vivo — moldura de tinta sobre papel */
 .vf-demo {
-  border: 1px solid #1d2530;
-  background-color: #fafaf7;
+  border: 1px solid var(--site-frame-border);
+  background-color: var(--site-frame-bg);
   height: 440px;
 }
 
@@ -69,6 +141,14 @@ pre {
   border: none !important;
 }
 
+/* Labels de aresta: o lib usa fill escuro com halo branco (fixo); a
+   seleção abaixo (mais específica que o style interno do component) faz
+   o texto e o halo acompanharem o tema do site. */
+.vf-demo flow-chart edges-component .edge-label {
+  fill: var(--ifm-font-color-base);
+  stroke: var(--site-frame-bg);
+}
+
 /* Homepage */
 .vf-hero {
   padding: 2.5rem 0 1.25rem;
@@ -84,7 +164,7 @@ pre {
   max-width: 620px;
   margin: 0 auto 1.5rem;
   font-size: 1.05rem;
-  color: #56606b;
+  color: var(--site-muted);
 }
 
 .vf-actions {
