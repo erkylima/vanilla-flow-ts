@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vanilla-flow-ts.vercel.app/sitemap.xml

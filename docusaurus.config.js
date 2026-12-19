@@ -17,6 +17,9 @@ const pt = locale === 'pt';
 // Prefixo de rota do locale não-default (pt vive em /pt/...)
 const prefix = pt ? '/pt' : '';
 
+// URL canônica do site — usada em `url` e nas meta tags de social preview
+const siteUrl = 'https://vanilla-flow-ts.vercel.app';
+
 const ui = {
   tagline: {
     en: 'Web Components for interactive flow diagrams — no framework, no runtime dependencies',
@@ -82,9 +85,19 @@ const ui = {
 const config = {
   title: 'vanilla-flow',
   tagline: ui.tagline[locale],
-  url: 'https://vanilla-flow-ts.vercel.app',
+  url: siteUrl,
   baseUrl: '/',
   favicon: '/img/logo.svg',
+  // og:image não é gerado pelo Docusaurus por padrão; a imagem está em static/img/og.png
+  headTags: [
+    { tagName: 'meta', attributes: { property: 'og:image', content: `${siteUrl}/img/og.png` } },
+    { tagName: 'meta', attributes: { name: 'twitter:image', content: `${siteUrl}/img/og.png` } },
+    // Favicon raster: Google e alguns navegadores não renderizam SVG como ícone,
+    // então o .ico/.png em static/img/ cobre esses casos (o SVG do config segue preferido)
+    { tagName: 'link', attributes: { rel: 'icon', href: '/img/favicon.ico' } },
+    { tagName: 'link', attributes: { rel: 'icon', href: '/img/favicon.png', type: 'image/png' } },
+    { tagName: 'link', attributes: { rel: 'apple-touch-icon', href: '/img/favicon.png' } },
+  ],
   onBrokenLinks: 'throw',
   markdown: {
     hooks: {
