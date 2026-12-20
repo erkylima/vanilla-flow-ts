@@ -34,6 +34,7 @@ export class FlowMiniMap extends HTMLElement {
     private nodeEls: HTMLElement[] = [];
     private viewportRect: HTMLElement | null = null;
     private bounds: { x: number; y: number; width: number; height: number } | null = null;
+    private extent: { x: number; y: number; width: number; height: number } | null = null;
     private scaleFactor: number = 1;
     private dragging: boolean = false;
     private readonly onEvent: () => void;
@@ -154,11 +155,29 @@ export class FlowMiniMap extends HTMLElement {
             return;
         }
 
+        const vp = chart.getViewport();
+        const size = chart.getViewportSize();
+        const x0 = -vp.x / vp.zoom;
+        const y0 = -vp.y / vp.zoom;
+        const x1 = (size.width - vp.x) / vp.zoom;
+        const y1 = (size.height - vp.y) / vp.zoom;
+
+        // extent do mapa = união dos bounds com a área visível do viewport
+        // em coords de flow: o retângulo laranja sempre cabe fielmente,
+        // sem corte pelo overflow: hidden do :host.
+        const ex = Math.min(bounds.x, x0);
+        const ey = Math.min(bounds.y, y0);
+        const exRight = Math.max(bounds.x + bounds.width, x1);
+        const exBottom = Math.max(bounds.y + bounds.height, y1);
+        const extentW = Math.max(1, exRight - ex);
+        const extentH = Math.max(1, exBottom - ey);
+
         const innerW = Math.max(1, this.width - PAD * 2);
         const innerH = Math.max(1, this.height - PAD * 2);
-        const scale = Math.min(innerW / bounds.width, innerH / bounds.height);
+        const scale = Math.min(innerW / extentW, innerH / extentH);
         this.scaleFactor = scale;
         this.bounds = bounds;
+        this.extent = { x: ex, y: ey, width: extentW, height: extentH };
 
         const nodes = chart.getNodes();
         const selected = new Set(chart.getSelection().nodes);
@@ -178,8 +197,8 @@ export class FlowMiniMap extends HTMLElement {
             const el = this.nodeEls[i];
             const w = Math.max(4, (node.offsetWidth || 120) * scale);
             const h = Math.max(3, (node.offsetHeight || 60) * scale);
-            el.style.left = `${PAD + (node.props.x - bounds.x) * scale}px`;
-            el.style.top = `${PAD + (node.props.y - bounds.y) * scale}px`;
+            el.style.left = `${PAD + (node.props.x - ex) * scale}px`;
+            el.style.top = `${PAD + (node.props.y - ey) * scale}px`;
             el.style.width = `${w}px`;
             el.style.height = `${h}px`;
             const isSelected = selected.has(node);
@@ -191,48 +210,40 @@ export class FlowMiniMap extends HTMLElement {
             el.classList.toggle('selected', isSelected);
         });
 
-        const vp = chart.getViewport();
-        const size = chart.getViewportSize();
-        const x0 = -vp.x / vp.zoom;
-        const y0 = -vp.y / vp.zoom;
-        const x1 = (size.width - vp.x) / vp.zoom;
-        const y1 = (size.height - vp.y) / vp.zoom;
-
         if (this.viewportRect) {
-            // o retângulo é preso ao espaço do mapa: quando o viewport é maior
-            // que os bounds num eixo, o canto excedente sairia do mapa (posição
-            // negativa ou além do limite) e o overflow: hidden o cortaria.
+            // retângulo laranja = área visível do flow, mapeada fielmente
+            // pelo scale do extent (sem clamp que distaorceria)
             this.viewportRect.style.display = 'block';
-            const left = Math.min(Math.max(PAD + (x0 - bounds.x) * scale, PAD), this.width - PAD);
-            const top = Math.min(Math.max(PAD + (y0 - bounds.y) * scale, PAD), this.height - PAD);
-            const right = Math.min(Math.max(PAD + (x1 - bounds.x) * scale, left), this.width - PAD);
-            const bottom = Math.min(Math.max(PAD + (y1 - bounds.y) * scale, top), this.height - PAD);
+            const left = PAD + (x0 - ex) * scale;
+            const top = PAD + (y0 - ey) * scale;
+            const width = (x1 - x0) * scale;
+            const height = (y1 - y0) * scale;
             this.viewportRect.style.left = `${left}px`;
             this.viewportRect.style.top = `${top}px`;
-            this.viewportRect.style.width = `${Math.max(0, right - left)}px`;
-            this.viewportRect.style.height = `${Math.max(0, bottom - top)}px`;
+            this.viewportRect.style.width = `${width}px`;
+            this.viewportRect.style.height = `${height}px`;
         }
     }
 
     // move o viewport ao ponto (clientX, clientY) da tela — mouse e touch.
-    // O ponto é preso ao espaço do mapa e o centro do viewport aos bounds do
-    // diagrama: arrastar para fora do minimapa não joga o flow para longe,
-    // o retângulo laranja nunca sai do espaço com conteúdo.
+    // O ponto é preso ao espaço do mapa e o centro do viewport ao extent
+    // (bounds ∪ área visível): arrastar para fora do minimapa não joga o
+    // flow para longe e o retângulo laranja nunca sai do espaço do mapa.
     private moveTo(clientX: number, clientY: number): void {
         const chart = this.chart;
-        if (!chart || !this.bounds) return;
+        if (!chart || !this.extent) return;
         const rect = this.map.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         const px = Math.min(Math.max(clientX - rect.left, PAD), rect.width - PAD);
         const py = Math.min(Math.max(clientY - rect.top, PAD), rect.height - PAD);
-        const b = this.bounds;
+        const e = this.extent;
         const vp = chart.getViewport();
         const size = chart.getViewportSize();
         const clampCenter = (value: number, start: number, extent: number, view: number) =>
             view >= extent ? start + extent / 2
                 : Math.min(Math.max(value, start + view / 2), start + extent - view / 2);
-        const cx = clampCenter(b.x + (px - PAD) / this.scaleFactor, b.x, b.width, size.width / vp.zoom);
-        const cy = clampCenter(b.y + (py - PAD) / this.scaleFactor, b.y, b.height, size.height / vp.zoom);
+        const cx = clampCenter(e.x + (px - PAD) / this.scaleFactor, e.x, e.width, size.width / vp.zoom);
+        const cy = clampCenter(e.y + (py - PAD) / this.scaleFactor, e.y, e.height, size.height / vp.zoom);
         chart.setViewport({
             x: size.width / 2 - cx * vp.zoom,
             y: size.height / 2 - cy * vp.zoom,
