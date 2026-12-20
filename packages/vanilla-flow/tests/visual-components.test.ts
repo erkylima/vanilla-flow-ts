@@ -186,6 +186,35 @@ describe('FlowMiniMap', () => {
         window.dispatchEvent(touchEvent('touchmove', 10, 10));
         expect(chart.getViewport().x).toBe(edge.x); // sem toque ativo, não move
     });
+
+    // o retângulo do viewport é preso ao espaço do mapa: um viewport maior
+    // que os bounds num eixo (ou um pan para fora dos bounds) não pode
+    // colocar o retângulo em posição negativa nem além do limite do mapa.
+    it('o retângulo do viewport nunca sai do espaço do minimapa', () => {
+        const chart = createSizedChart();
+        const mini = new FlowMiniMap();
+        chart.wrapper.appendChild(mini);
+
+        // pan para fora dos bounds: o retângulo não pode ir para negativo
+        chart.setViewport({ x: -5000, y: -5000 });
+        mini.update();
+        const vp = mini.shadowRoot!.querySelector('.viewport') as HTMLElement;
+        const left = parseFloat(vp.style.left);
+        const top = parseFloat(vp.style.top);
+        expect(left).toBeGreaterThanOrEqual(8); // PAD
+        expect(top).toBeGreaterThanOrEqual(8);
+
+        // zoom que deixa o viewport maior que os bounds em x e y
+        chart.setViewport({ zoom: 0.1 });
+        mini.update();
+        const left2 = parseFloat(vp.style.left);
+        const top2 = parseFloat(vp.style.top);
+        expect(left2).toBeGreaterThanOrEqual(8);
+        expect(top2).toBeGreaterThanOrEqual(8);
+        // e o retângulo não ultrapassa o limite do mapa (200×150)
+        expect(left2 + parseFloat(vp.style.width)).toBeLessThanOrEqual(200 - 8);
+        expect(top2 + parseFloat(vp.style.height)).toBeLessThanOrEqual(150 - 8);
+    });
 });
 
 describe('FlowControls', () => {

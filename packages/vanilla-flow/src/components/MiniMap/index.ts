@@ -199,11 +199,18 @@ export class FlowMiniMap extends HTMLElement {
         const y1 = (size.height - vp.y) / vp.zoom;
 
         if (this.viewportRect) {
+            // o retângulo é preso ao espaço do mapa: quando o viewport é maior
+            // que os bounds num eixo, o canto excedente sairia do mapa (posição
+            // negativa ou além do limite) e o overflow: hidden o cortaria.
             this.viewportRect.style.display = 'block';
-            this.viewportRect.style.left = `${PAD + (x0 - bounds.x) * scale}px`;
-            this.viewportRect.style.top = `${PAD + (y0 - bounds.y) * scale}px`;
-            this.viewportRect.style.width = `${Math.max(0, (x1 - x0) * scale)}px`;
-            this.viewportRect.style.height = `${Math.max(0, (y1 - y0) * scale)}px`;
+            const left = Math.min(Math.max(PAD + (x0 - bounds.x) * scale, PAD), this.width - PAD);
+            const top = Math.min(Math.max(PAD + (y0 - bounds.y) * scale, PAD), this.height - PAD);
+            const right = Math.min(Math.max(PAD + (x1 - bounds.x) * scale, left), this.width - PAD);
+            const bottom = Math.min(Math.max(PAD + (y1 - bounds.y) * scale, top), this.height - PAD);
+            this.viewportRect.style.left = `${left}px`;
+            this.viewportRect.style.top = `${top}px`;
+            this.viewportRect.style.width = `${Math.max(0, right - left)}px`;
+            this.viewportRect.style.height = `${Math.max(0, bottom - top)}px`;
         }
     }
 
