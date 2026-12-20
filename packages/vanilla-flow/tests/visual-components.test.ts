@@ -127,9 +127,10 @@ describe('FlowMiniMap', () => {
         return e;
     }
 
-    // o extent do mapa é a união dos bounds com a área visível do viewport:
-    // aqui, bounds x 100..600 / y 100..240 + view 0..400 / 0..300 →
-    // extent x 0..600 / y 0..300 (scale = 184/600 = 23/75).
+    // o espaço do mapa é o bounds tight dos nodes (fixo): scale =
+    // min(184/500, 134/140) = 0.368. O retângulo laranja mantém a
+    // proporção fiel da view e pode transbordar o mapa (recortado pelo
+    // overflow); o centro do drag é preso aos bounds por eixo.
     it('clicar no minimapa centraliza o viewport no ponto clicado', () => {
         const chart = createSizedChart();
         const mini = new FlowMiniMap();
@@ -138,13 +139,14 @@ describe('FlowMiniMap', () => {
         map.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 100, clientY: 75 }));
 
         const vp = chart.getViewport();
-        // clique no centro do mapa → centro do extent (300, 150):
-        // o ponto clicado vira o centro do viewport (mapeamento fiel)
-        expect(vp.x).toBe(400 / 2 - 300);
-        expect(vp.y).toBe(300 / 2 - 150);
+        // x: ponto mapeado 350, dentro do clamp de fit [300, 400]
+        // (view 400 < bounds 500 em x); y: view 300 ≥ bounds 140, então
+        // o centro pan até o fim do conteúdo (240) em vez de travar
+        expect(vp.x).toBe(400 / 2 - 350);
+        expect(vp.y).toBe(300 / 2 - 240);
     });
 
-    it('clicar nas bordas mantém o retângulo do viewport dentro do extent', () => {
+    it('clicar nas bordas mantém o retângulo do viewport dentro dos bounds', () => {
         const chart = createSizedChart();
         const mini = new FlowMiniMap();
         chart.wrapper.appendChild(mini);
@@ -152,11 +154,10 @@ describe('FlowMiniMap', () => {
         map.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 200, clientY: 150 }));
 
         const vp = chart.getViewport();
-        // canto inferior direito: x preso ao canto direito do extent
-        // (centro máximo = 600 - 400/2 = 400); y centraliza em 150
-        // (view 300 = extent 300 em y)
+        // canto inferior direito: x preso ao canto direito dos bounds
+        // (centro máximo = 600 - 400/2 = 400); y pan até o fim (240)
         expect(vp.x).toBe(400 / 2 - 400);
-        expect(vp.y).toBe(300 / 2 - 150);
+        expect(vp.y).toBe(300 / 2 - 240);
     });
 
     it('arrastar para fora do minimapa não ultrapassa os limites do conteúdo', () => {
@@ -168,8 +169,8 @@ describe('FlowMiniMap', () => {
         window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 9999, clientY: 9999 }));
 
         const vp = chart.getViewport();
-        expect(vp.x).toBe(400 / 2 - 400); // preso à borda direita do extent
-        expect(vp.y).toBe(300 / 2 - 150);
+        expect(vp.x).toBe(400 / 2 - 400); // preso à borda direita dos bounds
+        expect(vp.y).toBe(300 / 2 - 240);
     });
 
     it('toque arrasta o viewport e para no touchend', () => {
@@ -180,7 +181,7 @@ describe('FlowMiniMap', () => {
 
         map.dispatchEvent(touchEvent('touchstart', 100, 75));
         const mid = chart.getViewport();
-        expect(mid.x).toBe(400 / 2 - 300);
+        expect(mid.x).toBe(400 / 2 - 350);
 
         window.dispatchEvent(touchEvent('touchmove', 9999, 75));
         const edge = chart.getViewport();
@@ -191,39 +192,33 @@ describe('FlowMiniMap', () => {
         expect(chart.getViewport().x).toBe(edge.x); // sem toque ativo, não move
     });
 
-    // o espaço do mapa é a união dos bounds com a área visível do viewport,
-    // então o retângulo laranja representa fielmente a view do flow: com a
-    // proporção da área visível, sem corte pelo overflow do mapa.
-    it('o retângulo do viewport nunca sai do espaço do minimapa', () => {
+    // zoom out não trava a navegação: com view maior que os bounds em ambos
+    // os eixos, o clique ainda pan o centro dentro do espaço do conteúdo,
+    // e o retângulo laranja mantém a proporção fiel da view (transbordando
+    // o mapa, que recorta pelo overflow — mas sem distorção).
+    it('zoom out não trava o clique e o retângulo mantém proporção fiel', () => {
         const chart = createSizedChart();
         const mini = new FlowMiniMap();
         chart.wrapper.appendChild(mini);
 
-        // pan para fora dos bounds: o retângulo não pode ir para negativo
         chart.setViewport({ x: -5000, y: -5000 });
-        mini.update();
-        const vp = mini.shadowRoot!.querySelector('.viewport') as HTMLElement;
-        const left = parseFloat(vp.style.left);
-        const top = parseFloat(vp.style.top);
-        expect(left).toBeGreaterThanOrEqual(8); // PAD
-        expect(top).toBeGreaterThanOrEqual(8);
-
-        // zoom que deixa o viewport maior que os bounds em x e y
         chart.setViewport({ zoom: 0.1 });
         mini.update();
-        const left2 = parseFloat(vp.style.left);
-        const top2 = parseFloat(vp.style.top);
-        expect(left2).toBeGreaterThanOrEqual(8);
-        expect(top2).toBeGreaterThanOrEqual(8);
-        // e o retângulo não ultrapassa o limite do mapa (200×150)
-        expect(left2 + parseFloat(vp.style.width)).toBeLessThanOrEqual(200 - 8);
-        expect(top2 + parseFloat(vp.style.height)).toBeLessThanOrEqual(150 - 8);
-
-        // proporção fiel: o retângulo tem a mesma proporção da área visível
-        // do flow (view 4000×3000 em zoom 0.1 → 4/3)
-        const w = parseFloat(vp.style.width);
-        const h = parseFloat(vp.style.height);
+        const rect = mini.shadowRoot!.querySelector('.viewport') as HTMLElement;
+        const w = parseFloat(rect.style.width);
+        const h = parseFloat(rect.style.height);
+        // view 4000×3000 em zoom 0.1 → proporção 4/3 preservada
+        expect(w).toBeGreaterThan(0);
+        expect(h).toBeGreaterThan(0);
         expect(w / h).toBeCloseTo(4000 / 3000, 2);
+
+        const map = mockMapRect(mini);
+        map.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 100, clientY: 75 }));
+        const vp = chart.getViewport();
+        // clicou e reagiu: saiu de (-5000, -5000) para o ponto do mapa
+        // (centro 350/240 em coords de flow × zoom 0.1)
+        expect(vp.x).toBe(400 / 2 - 350 * 0.1);
+        expect(vp.y).toBe(300 / 2 - 240 * 0.1);
     });
 });
 
