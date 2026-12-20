@@ -101,18 +101,90 @@ describe('FlowMiniMap', () => {
         expect(map.querySelectorAll('.node')).toHaveLength(3);
     });
 
-    it('clicar no minimapa centraliza o viewport no ponto clicado', () => {
-        const chart = createChart();
-        const mini = new FlowMiniMap();
-        chart.wrapper.appendChild(mini);
+    // bounds dos nodes no fixture: x 100..600, y 100..240 (fallbacks 100×40 do getNodesBounds)
+    function createSizedChart(): FlowChart {
+        const chart = new FlowChart({ nodes: JSON.parse(JSON.stringify(nodes)), edges: [] });
+        Object.defineProperty(chart.wrapper, 'clientWidth', { value: 400, configurable: true });
+        Object.defineProperty(chart.wrapper, 'clientHeight', { value: 300, configurable: true });
+        document.body.appendChild(chart);
+        return chart;
+    }
+
+    function mockMapRect(mini: FlowMiniMap): HTMLElement {
         const map = mini.shadowRoot!.querySelector('.map') as HTMLElement;
         map.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 150 } as DOMRect);
+        return map;
+    }
+
+    function touchEvent(type: string, x: number, y: number): Event {
+        const e = new Event(type, { bubbles: true, cancelable: true }) as Event & {
+            touches: { identifier: number; clientX: number; clientY: number }[];
+            changedTouches: { identifier: number; clientX: number; clientY: number }[];
+        };
+        const t = { identifier: 1, clientX: x, clientY: y };
+        e.touches = [t];
+        e.changedTouches = [t];
+        return e;
+    }
+
+    it('clicar no minimapa centraliza o viewport no ponto clicado', () => {
+        const chart = createSizedChart();
+        const mini = new FlowMiniMap();
+        chart.wrapper.appendChild(mini);
+        const map = mockMapRect(mini);
         map.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 100, clientY: 75 }));
 
         const vp = chart.getViewport();
-        // bounds x: 100..600 (fallback width 100 do getNodesBounds); jsdom não mede layout, viewport 0×0
-        expect(vp.x).toBe(-350);
-        expect(vp.y).toBeCloseTo(-(100 + (75 - 8) * 500 / 184), 6);
+        // clique no centro do mapa → centro do viewport no centro dos bounds
+        // (viewport 400×300 é maior que os bounds em y, então centraliza em 170)
+        expect(vp.x).toBe(400 / 2 - (100 + 500 / 2));
+        expect(vp.y).toBe(300 / 2 - (100 + 140 / 2));
+    });
+
+    it('clicar nas bordas mantém o retângulo do viewport dentro dos bounds', () => {
+        const chart = createSizedChart();
+        const mini = new FlowMiniMap();
+        chart.wrapper.appendChild(mini);
+        const map = mockMapRect(mini);
+        map.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 200, clientY: 150 }));
+
+        const vp = chart.getViewport();
+        // canto inferior direito: x preso ao canto direito dos bounds
+        // (centro máximo = 600 - 400/2 = 400); y centraliza (viewport maior que os bounds)
+        expect(vp.x).toBe(400 / 2 - 400);
+        expect(vp.y).toBe(300 / 2 - 170);
+    });
+
+    it('arrastar para fora do minimapa não ultrapassa os limites do conteúdo', () => {
+        const chart = createSizedChart();
+        const mini = new FlowMiniMap();
+        chart.wrapper.appendChild(mini);
+        const map = mockMapRect(mini);
+        map.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 100, clientY: 75 }));
+        window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 9999, clientY: 9999 }));
+
+        const vp = chart.getViewport();
+        expect(vp.x).toBe(400 / 2 - 400); // preso à borda direita dos bounds
+        expect(vp.y).toBe(300 / 2 - 170);
+    });
+
+    it('toque arrasta o viewport e para no touchend', () => {
+        const chart = createSizedChart();
+        const mini = new FlowMiniMap();
+        chart.wrapper.appendChild(mini);
+        const map = mockMapRect(mini);
+
+        map.dispatchEvent(touchEvent('touchstart', 100, 75));
+        const mid = chart.getViewport();
+        expect(mid.x).toBe(400 / 2 - 350);
+
+        window.dispatchEvent(touchEvent('touchmove', 9999, 75));
+        const edge = chart.getViewport();
+        expect(edge.x).toBe(400 / 2 - 400); // preso à borda mesmo com toque fora do mapa
+
+        window.dispatchEvent(touchEvent('touchend', 9999, 75));
+        window.dispatchEvent(touchEvent('touchmove', 10, 10));
+        expect(chart.getViewport().x).toBe(edge.x); // sem toque ativo, não move
     });
 });
 
