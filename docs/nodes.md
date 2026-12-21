@@ -152,7 +152,7 @@ fine-tuning without replacing the element, use `inputCss`/`outputCss`.
 
 <LiveDemo variant="ports" />
 
-<p className="vf-caption">Icon ports via renderPort, tinted default ports via inputCss/outputCss, and edges that end as plain lines with arrow: false.</p>
+<p className="vf-caption">A real scenario: API Gateway emits through icon ports (renderPort), the Worker tints its default ports (inputCss/outputCss), and DynamoDB receives through a database icon; the top edge ends as a plain line with arrow: false.</p>
 
 ## Data per node
 

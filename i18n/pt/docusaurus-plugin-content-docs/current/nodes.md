@@ -146,7 +146,7 @@ religado). Para ajustes finos sem substituir o elemento, use
 
 <LiveDemo variant="ports" />
 
-<p className="vf-caption">Ports por ícone com renderPort, ports padrão com cor via inputCss/outputCss e edges que terminam como linha simples com arrow: false.</p>
+<p className="vf-caption">Um cenário real: o API Gateway emite por ports de ícone (renderPort), o Worker colore os ports padrão (inputCss/outputCss) e o DynamoDB recebe por um ícone de banco; a edge de cima termina como linha simples com arrow: false.</p>
 
 ## Dados por node
 

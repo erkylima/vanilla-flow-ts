@@ -231,24 +231,28 @@ const cicdConfig: FlowChartConfig = {
   theme: STAGE_THEME,
 };
 
-// Ícones do demo de ports — SVG inline (sem dependência externa): o
-// renderPort devolve esta string HTML e a lib mede o elemento para ancorar
-// as edges. Input aponta para dentro, output para fora.
-const svgPort = (kind: 'input' | 'output') => {
-  const stroke = kind === 'input' ? 'var(--vf-demo-ink)' : 'var(--vf-demo-accent)';
-  const d = kind === 'input' ? 'M16 9H5M5 9l5-5M5 9l5 5' : 'M2 9h12M14 9l-5-5M14 9l-5 5';
-  return `<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="${d}" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-};
+// Ícones do demo de ports — SVG inline (sem dependência externa), traço de
+// ícone de interface (zap e database): o renderPort devolve esta string e a
+// lib mede o elemento para ancorar as edges. O ícone representa o papel do
+// serviço no cenário — o output do API Gateway carrega o zap (endpoint HTTP
+// que emite) e o input do DynamoDB carrega o cylinder (grava no banco).
+const boltIcon = () =>
+  `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--vf-demo-accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
 
-// Demo dos ports customizados — renderPort troca os ports por ícones,
-// inputCss/outputCss coloram os ports padrão e uma edge com arrow: false
-// vira só a linha entre os ports. O node do meio é vertical: os ports
-// ficam no topo/base e a barrinha de input acompanha a borda do node.
+const dbIcon = () =>
+  `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--vf-demo-ink)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 5v14c0 1.66-4 3-9 3s-9-1.34-9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>`;
+
+// Cenário real de ports customizados — API Gateway emite para o Worker e o
+// Worker grava no DynamoDB: os ports do emissor e do receptor viram ícones
+// do papel de cada serviço (renderPort), o Worker fica com os ports padrão
+// coloridos (inputCss/outputCss) e uma edge com arrow: false vira só a
+// linha. Todos os nodes horizontais e no mesmo y: o fluxo lê direto da
+// esquerda para a direita.
 const portsConfig: FlowChartConfig = {
   nodes: [
-    { id: 1, x: 40, y: 150, inputs: 0, outputs: 2, header: 'Producer', content: 'Emits events', nodeCss: STAGE_NODE_CSS('source'), renderPort: svgPort },
-    { id: 2, x: 320, y: 60, inputs: 2, outputs: 1, header: 'Worker', content: 'Processes', orientation: 'vertical', nodeCss: STAGE_NODE_CSS('core'), inputCss: 'background-color: var(--vf-demo-accent);', outputCss: 'background-color: var(--vf-demo-role-sink); width: 16px; height: 16px;' },
-    { id: 3, x: 600, y: 150, inputs: 1, outputs: 0, header: 'Store', content: 'Persists', nodeCss: STAGE_NODE_CSS('sink'), renderPort: (kind) => svgPort(kind) },
+    { id: 1, x: 40, y: 160, inputs: 0, outputs: 2, header: 'API Gateway', content: 'REST endpoints', nodeCss: STAGE_NODE_CSS('source'), renderPort: boltIcon },
+    { id: 2, x: 340, y: 160, inputs: 2, outputs: 1, header: 'Worker', content: 'Processes events', nodeCss: STAGE_NODE_CSS('core'), inputCss: 'background-color: var(--vf-demo-accent);', outputCss: 'background-color: var(--vf-demo-role-sink); width: 16px; height: 16px;' },
+    { id: 3, x: 640, y: 160, inputs: 1, outputs: 0, header: 'DynamoDB', content: 'Stores orders', nodeCss: STAGE_NODE_CSS('sink'), renderPort: dbIcon },
   ],
   edges: [
     { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, arrow: false },
