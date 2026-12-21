@@ -41,3 +41,53 @@ describe('NodeComponent', () => {
         expect(node.className).toBe('');
     });
 });
+
+describe('NodeComponent — orientation dos ports', () => {
+    // jsdom não computa layout: os rects dos handles são forjados por elemento
+    const fakeRect = (left: number, top: number, width: number, height: number) =>
+        ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top }) as DOMRect;
+
+    it('por padrão (horizontal) os ports seguem o layout dos lados', () => {
+        const node = new NodeComponent({ id: 1, x: 0, y: 0, inputs: 2, outputs: 1 });
+        document.body.appendChild(node);
+        const css = node.shadowRoot!.querySelector('style')!.textContent!;
+        expect(css).toContain('flex-direction: column');
+        expect(css).toContain('left: calc(12px * -0.1)');
+        expect(css).toContain('right: calc(12px * -1.5)');
+    });
+
+    it('orientation vertical coloca os inputs no topo e os outputs na base', () => {
+        const node = new NodeComponent({ id: 1, x: 0, y: 0, inputs: 2, outputs: 2, orientation: 'vertical' });
+        document.body.appendChild(node);
+        const css = node.shadowRoot!.querySelector('style')!.textContent!;
+        expect(css).toContain('flex-direction: row');
+        expect(css).toContain('left: 50%; top: calc(12px * -0.1)');
+        expect(css).toContain('left: 50%; bottom: calc(12px * -1.5)');
+        expect(css).not.toContain('right: calc');
+    });
+
+    it('getHandleOffset na vertical ancora o input pelo topo e o output pelo centro', () => {
+        const node = new NodeComponent({ id: 1, x: 100, y: 100, inputs: 2, outputs: 1, orientation: 'vertical' });
+        document.body.appendChild(node);
+        node.getBoundingClientRect = () => fakeRect(100, 100, 100, 40);
+        const shadow = node.shadowRoot!;
+        (shadow.querySelectorAll('.input')[0] as HTMLElement).getBoundingClientRect = () => fakeRect(120, 93, 6, 12);
+        (shadow.querySelectorAll('.output')[0] as HTMLElement).getBoundingClientRect = () => fakeRect(140, 136, 12, 12);
+        // input: centro em x (123-100), borda superior em y (93-100)
+        expect(node.getHandleOffset('inputs', 0)).toEqual({ x: 23, y: -7 });
+        // output: centro em x e y (146-100, 142-100)
+        expect(node.getHandleOffset('outputs', 0)).toEqual({ x: 46, y: 42 });
+    });
+
+    it('getHandleOffset no horizontal mantém a ancoragem original', () => {
+        const node = new NodeComponent({ id: 1, x: 100, y: 100, inputs: 1, outputs: 1 });
+        document.body.appendChild(node);
+        node.getBoundingClientRect = () => fakeRect(100, 100, 100, 40);
+        const shadow = node.shadowRoot!;
+        (shadow.querySelector('.input') as HTMLElement).getBoundingClientRect = () => fakeRect(95, 114, 6, 12);
+        (shadow.querySelector('.output') as HTMLElement).getBoundingClientRect = () => fakeRect(110, 114, 12, 12);
+        // input ancora na borda esquerda do port (95-100), output no centro
+        expect(node.getHandleOffset('inputs', 0)).toEqual({ x: -5, y: 20 });
+        expect(node.getHandleOffset('outputs', 0)).toEqual({ x: 16, y: 20 });
+    });
+});

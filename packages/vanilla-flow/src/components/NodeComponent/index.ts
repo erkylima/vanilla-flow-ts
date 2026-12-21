@@ -1,12 +1,16 @@
 import { addClickOutsideListener } from "../../util/builder";
 import { FlowChart } from "../FlowChart/index";
 
+export type NodeOrientation = 'horizontal' | 'vertical';
+
 export interface NodeProps {
     id: number;
     x: number;
     y: number;
     inputs: number;
     outputs: number;
+    /** 'horizontal' (default): ports nos lados; 'vertical': inputs no topo, outputs na base */
+    orientation?: NodeOrientation;
     header?: string;
     content?: string;
     flowChart?: FlowChart;
@@ -126,16 +130,21 @@ export class NodeComponent extends HTMLElement {
             if (!this.isConnected) return null;
             const nodeRect = this.getBoundingClientRect();
             const scale = this.props.flowChart?.scale ?? 1;
-            const measure = (el: HTMLElement, centerX: boolean) => {
+            const vertical = this.props.orientation === 'vertical';
+            // âncora do input é a borda externa do port (esquerda no horizontal,
+            // topo no vertical); o output ancora sempre no centro do port
+            const measure = (el: HTMLElement, anchorInput: boolean) => {
                 const r = el.getBoundingClientRect();
+                const centerX = !anchorInput || vertical;
+                const anchorTop = anchorInput && vertical;
                 return {
                     x: (r.left + (centerX ? r.width / 2 : 0) - nodeRect.left) / scale,
-                    y: (r.top + r.height / 2 - nodeRect.top) / scale
+                    y: ((anchorTop ? r.top : r.top + r.height / 2) - nodeRect.top) / scale
                 };
             };
             this.handleOffsets = {
-                inputs: this.inputsElement.map(el => measure(el, false)),
-                outputs: this.outputsElement.map(el => measure(el, true))
+                inputs: this.inputsElement.map(el => measure(el, true)),
+                outputs: this.outputsElement.map(el => measure(el, false))
             };
         }
         const list = this.handleOffsets[kind];
@@ -146,6 +155,14 @@ export class NodeComponent extends HTMLElement {
         const imports = this.props.cssImports
         ? this.props.cssImports.map(cssImport => `@import url('${cssImport}');`).join('\n')
         : '';
+        // vertical: ports lado a lado (row), inputs ancorados no topo e outputs na base
+        const vertical = this.props.orientation === 'vertical';
+        const inputPlacement = vertical
+            ? 'left: 50%; top: calc(12px * -0.1); flex-direction: row;'
+            : 'left: calc(12px * -0.1); top: 50%; flex-direction: column;';
+        const outputPlacement = vertical
+            ? 'left: 50%; bottom: calc(12px * -1.5); flex-direction: row;'
+            : 'right: calc(12px * -1.5); top: 50%; flex-direction: column;';
         this.shadow.innerHTML = `
             <style>               
                 ${imports}
@@ -207,11 +224,9 @@ export class NodeComponent extends HTMLElement {
                     pointer-events: none;
                     cursor: initial;
                     position: absolute;
-                    left: calc(12px * -0.1);
                     display: flex;
-                    flex-direction: column;
-                    top: 50%;
                     transform: translate(-50%,-50%);
+                    ${inputPlacement}
                 }
                 .input {
                     pointer-events: all;
@@ -219,17 +234,15 @@ export class NodeComponent extends HTMLElement {
                     background-color: #9c9c9c;
                     width: 6px;
                     height: 12px;
-                    margin: 6px 0px;
+                    margin: ${vertical ? '0px 6px' : '6px 0px'};
                     box-shadow: 1px 1px 11px -6px rgba(0, 0, 0, 0.75);
                 }
                 .outputs {
                     pointer-events: none;
                     position: absolute;
-                    right: calc(12px * -1.5);
                     display: flex;
-                    flex-direction: column;
-                    top: 50%;
                     transform: translate(-50%,-50%);
+                    ${outputPlacement}
                 }
                 .output {
                     pointer-events: all;
@@ -237,7 +250,7 @@ export class NodeComponent extends HTMLElement {
                     width: 12px;
                     height: 12px;
                     border-radius: 100%;
-                    margin: 5px 0px;
+                    margin: ${vertical ? '0px 5px' : '5px 0px'};
                     box-shadow: 1px 1px 11px -6px rgba(0, 0, 0, 0.75);
                 }
                 .header {
