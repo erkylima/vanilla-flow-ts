@@ -3,7 +3,7 @@ export type { FlowChartConfig, Viewport, Bounds, FitViewOptions, ConnectParams, 
 export { NodeComponent } from './components/NodeComponent/index'
 export type { NodeProps } from './components/NodeComponent/index'
 export { EdgesComponent } from './components/EdgesComponent/index'
-export type { EdgeProps, Edge } from './components/EdgesComponent/index'
+export type { EdgeProps, Edge, EdgeAnimation } from './components/EdgesComponent/index'
 export {
     getBezierPath,
     getStraightPath,

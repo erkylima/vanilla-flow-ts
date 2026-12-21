@@ -68,10 +68,31 @@ const config = {
 - `label`: an SVG `<text>` at the edge's midpoint — useful for contracts
   between stages (the [batch](./recipes/batch-processing.md) recipe).
 
-## Removed animation {#animated-data-flow}
+## Animated edges {#animated-data-flow}
 
-The edge packet animation and `animate` option have been removed. Remove
-`animate` from edge configurations and `addEdge` calls when upgrading.
+Each edge can carry a flow animation through the `animation` option:
+
+| Value | Look |
+| --- | --- |
+| `'ants'` | the line becomes a dashed stroke whose dashes march toward the arrowhead |
+| `'packet'` | small dots travel the edge from source to target |
+
+```ts
+const config = {
+  nodes: [/* ... */],
+  edges: [
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, animation: 'ants' },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1, animation: 'packet' },
+  ],
+};
+```
+
+- `'ants'` is pure CSS (the dash marches) — no JS per frame.
+- `'packet'` moves dots along the path geometry (`getPointAtLength`); dot color
+  follows `--vf-packet`, falling back to `--vf-accent`.
+- Both animations switch off under `prefers-reduced-motion: reduce`.
+- The imperative API takes the same option: `addEdge({ ..., animation })`.
+- The old boolean `animate` option is no longer read — use `animation`.
 
 ## User-driven creation and removal
 

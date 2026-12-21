@@ -116,6 +116,48 @@ describe('API imperativa — edges', () => {
             requestFrame.mockRestore();
         }
     });
+
+    it('animation packet cria as bolinhas e liga o loop', () => {
+        const requestFrame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
+        const chart = new FlowChart({
+            nodes: JSON.parse(JSON.stringify(nodes)),
+            edges: JSON.parse('[{"startNodeIndex":1,"endNodeIndex":2,"outputTarget":1,"inputTarget":1,"animation":"packet"}]'),
+        });
+        try {
+            document.body.appendChild(chart);
+            expect(chart.edgesComponent.querySelectorAll('.edge-packet')).toHaveLength(2);
+            expect(requestFrame).toHaveBeenCalled();
+        } finally {
+            chart.remove();
+            requestFrame.mockRestore();
+        }
+    });
+
+    it('animation ants marca o path com o tracejado marchando', () => {
+        const chart = createChart();
+        const edge = chart.addEdge({ source: 1, target: 2, animation: 'ants' });
+        expect(edge?.animation).toBe('ants');
+        expect(chart.edgesComponent.querySelector('.edge-ants')).not.toBeNull();
+    });
+
+    it('remover aresta com pacotes limpa os dots e desliga o loop', () => {
+        const requestFrame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
+        const cancelFrame = vi.spyOn(window, 'cancelAnimationFrame');
+        const chart = new FlowChart({
+            nodes: JSON.parse(JSON.stringify(nodes)),
+            edges: JSON.parse('[{"startNodeIndex":1,"endNodeIndex":2,"outputTarget":1,"inputTarget":1,"animation":"packet"}]'),
+        });
+        try {
+            document.body.appendChild(chart);
+            expect(chart.deleteEdge('1-0-2-0')).toBe(true);
+            expect(chart.edgesComponent.querySelectorAll('.edge-packet')).toHaveLength(0);
+            expect(cancelFrame).toHaveBeenCalled();
+        } finally {
+            chart.remove();
+            requestFrame.mockRestore();
+            cancelFrame.mockRestore();
+        }
+    });
 });
 
 describe('API imperativa — viewport', () => {
