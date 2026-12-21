@@ -17,6 +17,9 @@ Cada item da lista `nodes` é um `NodeProps`:
 | `nodeCss` | `string` | não | CSS deste node, sobrepõe o `nodeCss` do diagrama |
 | `headerCss` | `string` | não | CSS do cabeçalho deste node |
 | `contentCss` | `string` | não | CSS do corpo deste node |
+| `inputCss` | `string` | não | CSS extra dentro da barrinha do port de entrada (cor, tamanho, border radius) |
+| `outputCss` | `string` | não | CSS extra dentro do círculo do port de saída |
+| `renderPort` | `(kind, index) => string \| HTMLElement` | não | substitui o render dos ports — retorna HTML ou elemento pronto (ícones, imagens) |
 | `nodeHoverCss` | `string` | não | CSS extra no estado hover |
 | `nodeActiveCss` | `string` | não | CSS extra no estado ativo (clique duplo) |
 
@@ -84,8 +87,9 @@ const nodes = [
 
 O `nodeCss` do diagrama vale para todos; o do node sobrepõe. O mesmo vale
 para `headerCss` e `contentCss` (config geral vs. `headerCss`/`contentCss`
-do node). Estados extras: `nodeHoverCss` (mouse em cima) e `nodeActiveCss`
-(node em estado ativo, toggle por clique duplo).
+do node) e para `inputCss`/`outputCss`, que reformulam o visual dos ports de
+entrada e de saída, respectivamente. Estados extras: `nodeHoverCss` (mouse em
+cima) e `nodeActiveCss` (node em estado ativo, toggle por clique duplo).
 
 ## Orientação dos ports
 
@@ -112,6 +116,27 @@ const config = {
   ],
 };
 ```
+
+## Ports customizados
+
+O `renderPort` substitui o visual dos ports — ícones, imagens, qualquer HTML:
+
+```ts
+const config = {
+  cssImports: ['caminho/para/font-awesome.css'],
+  nodes: [
+    { id: 1, x: 100, y: 200, inputs: 1, outputs: 2, header: 'Fila', content: 'SQS',
+      renderPort: (kind, index) => `<i class="fa fa-${kind === 'input' ? 'sign-in' : 'sign-out'}"></i>` },
+  ],
+  edges: [],
+};
+```
+
+O conteúdo retornado vira o port em si: é medido para ancorar as edges e
+continua clicável para iniciar/encerrar o arrasto de conexão. Uma string vira
+o HTML do port; um `HTMLElement` é usado como está (com pointer-events
+religado). Para ajustes finos sem substituir o elemento, use
+`inputCss`/`outputCss`.
 
 ## Dados por node
 

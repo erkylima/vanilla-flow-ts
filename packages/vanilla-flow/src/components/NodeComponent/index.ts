@@ -21,6 +21,12 @@ export interface NodeProps {
     nodeActiveCss?: string;
     headerCss?: string;
     contentCss?: string;
+    /** declarações CSS extras aplicadas dentro da barrinha do port de entrada */
+    inputCss?: string;
+    /** declarações CSS extras aplicadas dentro do port de saída (círculo) */
+    outputCss?: string;
+    /** substitui o render dos ports: retorna HTML (string) ou elemento pronto */
+    renderPort?: (kind: 'input' | 'output', index: number) => string | HTMLElement;
     data?: Record<string, any>; // Added to store node information
     width?: number;
     height?: number;
@@ -87,8 +93,18 @@ export class NodeComponent extends HTMLElement {
 
     populateInputPoints(length: number) {
         for (let i = 0; i < length; i++) {
-            const element = document.createElement("div");
-            element.className = 'input';
+            const custom = this.props.renderPort?.('input', i);
+            const element = custom instanceof HTMLElement ? custom : document.createElement("div");
+            if (!custom) {
+                element.className = 'input';
+            } else if (typeof custom === 'string') {
+                element.className = 'port-custom';
+                element.innerHTML = custom;
+            } else {
+                // o elemento customizado herda pointer-events: none de .inputs;
+                // religa para o clique que inicia/encerra uma conexão funcionar
+                element.style.pointerEvents = 'all';
+            }
 
             element.addEventListener("mouseup", (e) => {
                 e.preventDefault();
@@ -102,8 +118,16 @@ export class NodeComponent extends HTMLElement {
 
     populateOutputPoints(length: number) {
         for (let i = 0; i < length; i++) {
-            const element = document.createElement("div");
-            element.className = 'output';
+            const custom = this.props.renderPort?.('output', i);
+            const element = custom instanceof HTMLElement ? custom : document.createElement("div");
+            if (!custom) {
+                element.className = 'output';
+            } else if (typeof custom === 'string') {
+                element.className = 'port-custom';
+                element.innerHTML = custom;
+            } else {
+                element.style.pointerEvents = 'all';
+            }
 
             element.addEventListener("mousedown", (e) => {
                 e.stopPropagation();
@@ -236,12 +260,13 @@ export class NodeComponent extends HTMLElement {
                     pointer-events: all;
                     cursor: initial;
                     background-color: #9c9c9c;
-                    /* a barrinha acompanha a direção dos wires: deitada
-                       (12×6) nos ports horizontais, em pé (6×12) nos
-                       verticais */
-                    ${vertical ? 'width: 6px; height: 12px;' : 'width: 12px; height: 6px;'}
+                    /* a barrinha acompanha a borda do node: em pé (6×12) nos
+                       nodes horizontais (ports nos lados) e deitada (12×6)
+                       nos verticais (ports no topo/base) */
+                    ${vertical ? 'width: 12px; height: 6px;' : 'width: 6px; height: 12px;'}
                     margin: ${vertical ? '0px 6px' : '6px 0px'};
                     box-shadow: 1px 1px 11px -6px rgba(0, 0, 0, 0.75);
+                    ${this.props.inputCss || ''}
                 }
                 .outputs {
                     pointer-events: none;
@@ -258,6 +283,11 @@ export class NodeComponent extends HTMLElement {
                     border-radius: 100%;
                     margin: ${vertical ? '0px 5px' : '5px 0px'};
                     box-shadow: 1px 1px 11px -6px rgba(0, 0, 0, 0.75);
+                    ${this.props.outputCss || ''}
+                }
+                .port-custom {
+                    pointer-events: all;
+                    cursor: initial;
                 }
                 .header {
                     font-weight: bold;

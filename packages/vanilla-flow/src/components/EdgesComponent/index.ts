@@ -23,6 +23,8 @@ export interface Edge {
     label?: string;
     /** 'ants': tracejado que marcha na direção da seta; 'packet': bolinhas percorrem o path */
     animation?: EdgeAnimation;
+    /** false: a edge é só a linha entre os ports — sem ponta de seta no target */
+    arrow?: boolean;
 }
 
 interface Packet {
@@ -119,10 +121,10 @@ export class EdgesComponent extends HTMLElement {
         `;
     }
 
-    createEdgeElementPath(): SVGPathElement {
+    createEdgeElementPath(arrow: boolean = true): SVGPathElement {
         const edge = document.createElementNS("http://www.w3.org/2000/svg", "path");
         edge.setAttribute("class", "edge");
-        edge.setAttribute("marker-end", "url(#arrow)");
+        if (arrow) edge.setAttribute("marker-end", "url(#arrow)");
         return edge;
     }
 
@@ -183,7 +185,7 @@ export class EdgesComponent extends HTMLElement {
             active.id = this.createEdgeIndex(active.startNode, active.outputTarget, active.endNode, active.inputTarget);
         }
 
-        const elementPath = this.createEdgeElementPath();
+        const elementPath = this.createEdgeElementPath(active.arrow ?? true);
         if (active.type) {
             elementPath.setAttribute('data-edge-type', active.type);
         }
@@ -359,13 +361,13 @@ export class EdgesComponent extends HTMLElement {
 
         // o marker ancora na base (refX=0) e ocupa markerSize×stroke-width(2)
         // unidades de fluxo: recuar o endpoint esse comprimento deixa a ponta da
-        // seta exatamente no port e a linha fora do interior dela. O port de
-        // destino sempre é aproximado na direção que faceia (horizontal: da
-        // esquerda; vertical: de cima), qualquer que seja o tipo da edge — o
-        // caminho com o target à esquerda do source fecha em um S invertido.
-        // Constante em coords de fluxo — sem /scale, a geometria não depende
-        // do zoom
-        const markerPull = this.markerSize * 2;
+        // seta exatamente no port e a linha fora do interior dela. Sem arrow,
+        // o endpoint é o próprio port (sem recuo). O port de destino sempre é
+        // aproximado na direção que faceia (horizontal: da esquerda; vertical:
+        // de cima), qualquer que seja o tipo da edge — o caminho com o target
+        // à esquerda do source fecha em um S invertido. Constante em coords de
+        // fluxo — sem /scale, a geometria não depende do zoom
+        const markerPull = active.arrow === false ? 0 : this.markerSize * 2;
         const type = active.type ?? 'bezier';
         const endVertical = active.endNode.props.orientation === 'vertical';
         const pullX = endVertical ? 0 : -markerPull;

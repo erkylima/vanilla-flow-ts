@@ -22,7 +22,7 @@ chart.getViewport(); // { x, y, zoom }
 chart.deleteNode(3);
 ```
 
-Tipos de aresta disponíveis: `bezier` (padrão) e `smoothstep`.
+Tipos de aresta disponíveis: `bezier` (padrão) e `smoothstep`. Passe `arrow: false` para desenhar a edge só como a linha entre os ports (sem ponta de seta) — ver [Edges](./edges.md).
 
 ## Nodes: CRUD e efeitos colaterais
 

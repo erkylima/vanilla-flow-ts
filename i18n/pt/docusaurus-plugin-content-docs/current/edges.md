@@ -12,6 +12,7 @@ Cada conexão liga dois nodes pelas posições na lista `nodes` (começando em 1
 | `type` | `EdgeType` | `bezier` (padrão) ou `smoothstep` |
 | `label` | `string` | texto exibido no meio da aresta |
 | `data` | `any` | dados opcionais associados à aresta |
+| `arrow` | `boolean` | `true` (padrão): a edge termina com uma ponta de seta no port de destino; `false`: a edge é só a linha entre os ports |
 
 Além das conexões declaradas, o usuário pode criar arestas arrastando da porta de saída de um node até a porta de entrada de outro, e removê-las com clique duplo sobre a linha.
 

@@ -23,6 +23,9 @@ Each item of the `nodes` list is a `NodeProps`:
 | `nodeCss` | `string` | no | CSS for this node, overrides the diagram's `nodeCss` |
 | `headerCss` | `string` | no | CSS of this node's header |
 | `contentCss` | `string` | no | CSS of this node's body |
+| `inputCss` | `string` | no | extra CSS inside the input port bar (color, size, border radius) |
+| `outputCss` | `string` | no | extra CSS inside the output port circle |
+| `renderPort` | `(kind, index) => string \| HTMLElement` | no | replaces how ports render — returns HTML or a ready element (icons, images) |
 | `nodeHoverCss` | `string` | no | extra CSS on hover |
 | `nodeActiveCss` | `string` | no | extra CSS on the active state (double click) |
 
@@ -91,8 +94,9 @@ const nodes = [
 
 The diagram's `nodeCss` applies to all; the node's overrides it. The same goes
 for `headerCss` and `contentCss` (global config vs. the node's
-`headerCss`/`contentCss`). Extra states: `nodeHoverCss` (mouse over) and
-`nodeActiveCss` (node in the active state, toggled by double click).
+`headerCss`/`contentCss`) and for `inputCss`/`outputCss`, which restyle the
+input and output ports respectively. Extra states: `nodeHoverCss` (mouse over)
+and `nodeActiveCss` (node in the active state, toggled by double click).
 
 ## Port orientation
 
@@ -119,6 +123,26 @@ const config = {
   ],
 };
 ```
+
+## Custom ports
+
+`renderPort` replaces the ports' look — icons, images, any HTML:
+
+```ts
+const config = {
+  cssImports: ['path/to/font-awesome.css'],
+  nodes: [
+    { id: 1, x: 100, y: 200, inputs: 1, outputs: 2, header: 'Queue', content: 'SQS',
+      renderPort: (kind, index) => `<i class="fa fa-${kind === 'input' ? 'sign-in' : 'sign-out'}"></i>` },
+  ],
+  edges: [],
+};
+```
+
+The returned content becomes the port itself: it is measured to anchor edges
+and stays clickable to start/end connection drags. A string becomes the
+port's HTML; an `HTMLElement` is used as-is (pointer-events re-enabled). For
+fine-tuning without replacing the element, use `inputCss`/`outputCss`.
 
 ## Data per node
 

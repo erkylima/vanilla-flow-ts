@@ -91,3 +91,32 @@ describe('NodeComponent — orientation dos ports', () => {
         expect(node.getHandleOffset('outputs', 0)).toEqual({ x: 16, y: 20 });
     });
 });
+describe('NodeComponent — ports customizados (renderPort)', () => {
+    it('renderPort com HTML vira o conteúdo do port', () => {
+        const node = new NodeComponent({
+            id: 1, x: 0, y: 0, inputs: 1, outputs: 1,
+            renderPort: (kind) => `<i class="fa fa-${kind === 'input' ? 'sign-in' : 'sign-out'}"></i>`,
+        });
+        document.body.appendChild(node);
+        const shadow = node.shadowRoot!;
+        const customs = shadow.querySelectorAll('.port-custom');
+        expect(customs).toHaveLength(2);
+        expect(customs[0].querySelector('i')).not.toBeNull();
+        expect(shadow.querySelectorAll('.input')).toHaveLength(0);
+        expect(shadow.querySelectorAll('.output')).toHaveLength(0);
+    });
+
+    it('renderPort com HTMLElement usa o elemento como o port', () => {
+        const icon = document.createElement('i');
+        icon.className = 'fa fa-bolt';
+        const node = new NodeComponent({
+            id: 1, x: 0, y: 0, inputs: 1, outputs: 0,
+            renderPort: () => icon,
+        });
+        document.body.appendChild(node);
+        expect(node.shadowRoot!.querySelector('.fa-bolt')).toBe(icon);
+        // o elemento customizado herda pointer-events: none de .inputs —
+        // precisa religar para o clique que conecta edges funcionar
+        expect(icon.style.pointerEvents).toBe('all');
+    });
+});

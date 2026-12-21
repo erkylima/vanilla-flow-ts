@@ -61,3 +61,35 @@ describe('FlowChart', () => {
         expect(chart.getConfig().edges).toHaveLength(0);
     });
 });
+describe('FlowChart — arrow das edges', () => {
+    it('edge com arrow: false é só a linha, sem marker no target', () => {
+        const chart = new FlowChart({
+            nodes,
+            edges: [{ startNodeIndex: 1, endNodeIndex: 2, inputTarget: 1, outputTarget: 1, arrow: false }],
+        });
+        document.body.appendChild(chart);
+        const container = chart.getEdgeElements()[0];
+        expect(container.querySelector('path.edge')!.getAttribute('marker-end')).toBeNull();
+    });
+
+    it('edge com arrow (padrão) mantém a ponta de seta', () => {
+        // oneEdge é esvaziado pelo teste de remoção (removeEdgeById muta
+        // config.edges) — edge inline para o teste ser autocontido
+        const chart = new FlowChart({
+            nodes,
+            edges: [{ startNodeIndex: 1, endNodeIndex: 2, inputTarget: 1, outputTarget: 1 }],
+        });
+        document.body.appendChild(chart);
+        const container = chart.getEdgeElements()[0];
+        expect(container.querySelector('path.edge')!.getAttribute('marker-end')).toBe('url(#arrow)');
+    });
+
+    it('addEdge propaga o arrow da definição', () => {
+        const chart = new FlowChart({ nodes, edges: [] });
+        document.body.appendChild(chart);
+        const [nodeA, nodeB] = chart.getNodeElements() as NodeComponent[];
+        const edge = chart.addEdge({ source: nodeA, target: nodeB, arrow: false })!;
+        expect(edge.arrow).toBe(false);
+        expect(chart.getEdgeElements()[0].querySelector('path.edge')!.getAttribute('marker-end')).toBeNull();
+    });
+});

@@ -19,6 +19,7 @@ Each connection links two nodes by their positions in the `nodes` list
 | `type` | `EdgeType` | `bezier` (default) or `smoothstep` |
 | `label` | `string` | text displayed in the middle of the edge |
 | `data` | `any` | optional data associated with the edge |
+| `arrow` | `boolean` | `true` (default): the edge ends with an arrowhead on the target port; `false`: the edge is just the line between the ports |
 
 Beyond the declared connections, the user can create edges by dragging from a
 node's output port to another node's input port, and remove them with a double
