@@ -109,7 +109,7 @@ export class EdgesComponent extends HTMLElement {
 
     private createMarkerMarkup(): string {
         return `
-        <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5"
+        <marker id="arrow" viewBox="0 0 10 10" refX="0" refY="5"
             markerWidth="${this.markerSize}"
             markerHeight="${this.markerSize}"
             fill="rgba(168, 168, 168, 0.8)"
@@ -333,7 +333,6 @@ export class EdgesComponent extends HTMLElement {
         // node fora do DOM (ainda não medido): sem geometria possível
         if (!startOffset || !endOffset) return;
 
-        const scale = this.props.flowchart.scale;
         const startX = active.startNode.props.x + startOffset.x;
         const startY = active.startNode.props.y + startOffset.y;
         const endX = active.endNode.props.x + endOffset.x;
@@ -358,10 +357,31 @@ export class EdgesComponent extends HTMLElement {
         elementContainer.style.width = `${width + 2 * marginX}px`;
         elementContainer.style.height = `${height + 2 * marginY}px`;
 
-        const adjustedStart = { x: startX - Math.min(startX, endX) + marginX, y: startY - Math.min(startY, endY) + marginY };
-        const adjustedEnd = { x: endX - Math.min(startX, endX) + marginX - this.markerSize / scale, y: endY - Math.min(startY, endY) + marginY };
+        // o marker ancora na base (refX=0) e ocupa markerSize×stroke-width(2)
+        // unidades de fluxo: recuar o endpoint esse comprimento deixa a ponta da
+        // seta exatamente no port e a linha fora do interior dela. Constante em
+        // coords de fluxo — sem /scale, a geometria não depende do zoom
+        const markerPull = this.markerSize * 2;
+        const type = active.type ?? 'bezier';
+        const endVertical = active.endNode.props.orientation === 'vertical';
+        // sentido de aproximação do port de destino: o bezier vertical sempre
+        // chega de cima (controle acima do port); os outros seguem o sinal do delta
+        const signX = Math.sign(endX - startX) || 1;
+        const signY = Math.sign(endY - startY) || 1;
+        const approachY = endVertical && type !== 'bezier' ? signY : 1;
+        const pullX = endVertical ? 0 : -markerPull * signX;
+        const pullY = endVertical ? -markerPull * approachY : 0;
 
-        edgeElement.element.setAttribute('d', getEdgePath(active.type ?? 'bezier', adjustedStart, adjustedEnd));
+        const adjustedStart = { x: startX - Math.min(startX, endX) + marginX, y: startY - Math.min(startY, endY) + marginY };
+        const adjustedEnd = {
+            x: endX - Math.min(startX, endX) + marginX + pullX,
+            y: endY - Math.min(startY, endY) + marginY + pullY
+        };
+
+        edgeElement.element.setAttribute('d', getEdgePath(type, adjustedStart, adjustedEnd, {
+            sourceOrientation: active.startNode.props.orientation ?? 'horizontal',
+            targetOrientation: active.endNode.props.orientation ?? 'horizontal'
+        }));
 
         if (edgeElement.labelElement && active.label) {
             edgeElement.labelElement.setAttribute('x', String((adjustedStart.x + adjustedEnd.x) / 2));

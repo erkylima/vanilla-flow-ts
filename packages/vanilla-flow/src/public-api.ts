@@ -10,7 +10,7 @@ export {
     getSmoothStepPath,
     getEdgePath
 } from './util/pathUtils'
-export type { XYPosition, SmoothStepOptions } from './util/pathUtils'
+export type { XYPosition, SmoothStepOptions, EdgePathOptions, EdgeOrientation } from './util/pathUtils'
 export { screenToFlowCoords, flowToScreenCoords } from './util/transformUtils'
 export type { TransformConfig } from './util/transformUtils'
 export { FlowBackground } from './components/Background/index'
