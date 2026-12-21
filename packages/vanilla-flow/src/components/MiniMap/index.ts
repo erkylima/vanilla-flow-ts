@@ -12,7 +12,7 @@ export interface MiniMapOptions {
 }
 
 const SYNC_EVENTS = ['move', 'moveEnd', 'wheel', 'touchmove', 'viewportChange', 'nodeDrag', 'nodeResizeEnd', 'selectionChange', 'nodesChange'];
-const PAD = 8;
+const OFFSET = 5;
 
 const DEFAULT_NODE_COLOR = '#1D2530';
 const DEFAULT_SELECTED_COLOR = '#E38B29';
@@ -34,8 +34,8 @@ export class FlowMiniMap extends HTMLElement {
     private nodeEls: HTMLElement[] = [];
     private viewportRect: HTMLElement | null = null;
     private bounds: { x: number; y: number; width: number; height: number } | null = null;
-    private scaleFactor: number = 1;
-    private dragging: boolean = false;
+    private dragPoint: { x: number; y: number } | null = null;
+    private resizeObserver: ResizeObserver | null = null;
     private readonly onEvent: () => void;
     private readonly onWindowMove: (e: MouseEvent) => void;
     private readonly onWindowTouchMove: (e: TouchEvent) => void;
@@ -67,6 +67,7 @@ export class FlowMiniMap extends HTMLElement {
             .node.selected { background: var(--vf-selected-color, #E38B29); }
             .viewport {
                 position: absolute;
+                box-sizing: border-box;
                 border: 1.5px solid var(--vf-selected-color, #E38B29);
                 background: var(--vf-selected-bg, rgba(227, 139, 41, 0.12));
                 pointer-events: none;
@@ -81,14 +82,14 @@ export class FlowMiniMap extends HTMLElement {
         this.shadow.appendChild(this.viewportRect);
 
         this.onEvent = () => this.update();
-        this.onWindowMove = (e) => { if (this.dragging) this.moveTo(e.clientX, e.clientY); };
+        this.onWindowMove = (e) => this.dragTo(e.clientX, e.clientY);
         this.onWindowTouchMove = (e) => {
-            if (!this.dragging) return;
+            if (!this.dragPoint) return;
             e.preventDefault();
             const t = e.touches[0];
-            if (t) this.moveTo(t.clientX, t.clientY);
+            if (t) this.dragTo(t.clientX, t.clientY);
         };
-        this.onWindowUp = () => { this.dragging = false; };
+        this.onWindowUp = () => { this.dragPoint = null; };
     }
 
     connectedCallback(): void {
@@ -96,28 +97,31 @@ export class FlowMiniMap extends HTMLElement {
         if (!this.chart) return;
         this.applyStyles();
         this.update();
+        if (typeof ResizeObserver !== 'undefined') {
+            this.resizeObserver = new ResizeObserver(this.onEvent);
+            this.resizeObserver.observe(this.chart.wrapper);
+        }
         SYNC_EVENTS.forEach(event => {
             this.chart!.addEventListener(event, this.onEvent);
         });
         this.map.addEventListener('mousedown', (e: MouseEvent) => {
             e.stopPropagation();
             e.preventDefault();
-            this.dragging = true;
-            this.moveTo(e.clientX, e.clientY);
+            this.startDrag(e.clientX, e.clientY);
         });
         // touch-action: none no CSS + preventDefault aqui evitam que o toque
         // comece um scroll da página em vez de arrastar o minimapa
         this.map.addEventListener('touchstart', (e: TouchEvent) => {
             e.stopPropagation();
             e.preventDefault();
-            this.dragging = true;
             const t = e.touches[0];
-            if (t) this.moveTo(t.clientX, t.clientY);
+            if (t) this.startDrag(t.clientX, t.clientY);
         }, { passive: false });
         window.addEventListener('mousemove', this.onWindowMove);
         window.addEventListener('touchmove', this.onWindowTouchMove, { passive: false });
         window.addEventListener('mouseup', this.onWindowUp);
         window.addEventListener('touchend', this.onWindowUp);
+        window.addEventListener('touchcancel', this.onWindowUp);
     }
 
     disconnectedCallback(): void {
@@ -130,6 +134,10 @@ export class FlowMiniMap extends HTMLElement {
         window.removeEventListener('touchmove', this.onWindowTouchMove);
         window.removeEventListener('mouseup', this.onWindowUp);
         window.removeEventListener('touchend', this.onWindowUp);
+        window.removeEventListener('touchcancel', this.onWindowUp);
+        this.resizeObserver?.disconnect();
+        this.resizeObserver = null;
+        this.dragPoint = null;
         this.chart = null;
     }
 
@@ -150,25 +158,43 @@ export class FlowMiniMap extends HTMLElement {
         if (!bounds) {
             this.map.querySelectorAll('.node').forEach(el => el.remove());
             this.nodeEls = [];
+            this.bounds = null;
             if (this.viewportRect) this.viewportRect.style.display = 'none';
             return;
         }
 
         const vp = chart.getViewport();
         const size = chart.getViewportSize();
-        const x0 = -vp.x / vp.zoom;
-        const y0 = -vp.y / vp.zoom;
-        const x1 = (size.width - vp.x) / vp.zoom;
-        const y1 = (size.height - vp.y) / vp.zoom;
+        const view: { x: number; y: number; width: number; height: number } = {
+            x: -vp.x / vp.zoom,
+            y: -vp.y / vp.zoom,
+            width: size.width / vp.zoom,
+            height: size.height / vp.zoom,
+        };
 
-        // o espaço do mapa é o bounds tight dos nodes — fixo, sem crescer
-        // com a view: um extent que acompanha o viewport trava o centro do
-        // drag quando zoom out faz view ≥ extent em todos os eixos.
-        const innerW = Math.max(1, this.width - PAD * 2);
-        const innerH = Math.max(1, this.height - PAD * 2);
-        const scale = Math.min(innerW / bounds.width, innerH / bounds.height);
-        this.scaleFactor = scale;
-        this.bounds = bounds;
+        // A área do mapa inclui tanto os nodes quanto o viewport atual.
+        const x0 = Math.min(bounds.x, view.x);
+        const y0 = Math.min(bounds.y, view.y);
+        const x1 = Math.max(bounds.x + bounds.width, view.x + view.width);
+        const y1 = Math.max(bounds.y + bounds.height, view.y + view.height);
+        const sampleW = Math.max(1, x1 - x0);
+        const sampleH = Math.max(1, y1 - y0);
+
+        const mapWidth = this.map.clientWidth || this.width;
+        const mapHeight = this.map.clientHeight || this.height;
+        const viewScale = Math.max(sampleW / mapWidth, sampleH / mapHeight);
+        const off = OFFSET * viewScale;
+        const viewW = viewScale * mapWidth;
+        const viewH = viewScale * mapHeight;
+        const boxW = viewW + off * 2;
+        const boxH = viewH + off * 2;
+        // Equivalente ao viewBox SVG com preserveAspectRatio="xMidYMid meet".
+        const scale = Math.min(mapWidth / boxW, mapHeight / boxH);
+        const mapW = mapWidth / scale;
+        const mapH = mapHeight / scale;
+        const originX = x0 + sampleW / 2 - mapW / 2;
+        const originY = y0 + sampleH / 2 - mapH / 2;
+        this.bounds = { x: originX, y: originY, width: mapW, height: mapH };
 
         const nodes = chart.getNodes();
         const selected = new Set(chart.getSelection().nodes);
@@ -186,10 +212,10 @@ export class FlowMiniMap extends HTMLElement {
 
         nodes.forEach((node, i) => {
             const el = this.nodeEls[i];
-            const w = Math.max(4, (node.offsetWidth || 120) * scale);
-            const h = Math.max(3, (node.offsetHeight || 60) * scale);
-            el.style.left = `${PAD + (node.props.x - bounds.x) * scale}px`;
-            el.style.top = `${PAD + (node.props.y - bounds.y) * scale}px`;
+            const w = Math.max(4, (node.offsetWidth || 100) * scale);
+            const h = Math.max(3, (node.offsetHeight || 40) * scale);
+            el.style.left = `${(node.props.x - originX) * scale}px`;
+            el.style.top = `${(node.props.y - originY) * scale}px`;
             el.style.width = `${w}px`;
             el.style.height = `${h}px`;
             const isSelected = selected.has(node);
@@ -202,46 +228,49 @@ export class FlowMiniMap extends HTMLElement {
         });
 
         if (this.viewportRect) {
-            // retângulo laranja = área visível do flow, com a proporção fiel
-            // (scale uniforme dos bounds). Quando transborda o mapa — zoom
-            // out ou pan para fora dos bounds — o overflow: hidden do :host
-            // recorta; a posição/proporção continuam honestas.
             this.viewportRect.style.display = 'block';
-            const left = PAD + (x0 - bounds.x) * scale;
-            const top = PAD + (y0 - bounds.y) * scale;
-            const width = (x1 - x0) * scale;
-            const height = (y1 - y0) * scale;
-            this.viewportRect.style.left = `${left}px`;
-            this.viewportRect.style.top = `${top}px`;
-            this.viewportRect.style.width = `${Math.max(0, width)}px`;
-            this.viewportRect.style.height = `${Math.max(0, height)}px`;
+            this.viewportRect.style.left = `${(view.x - originX) * scale}px`;
+            this.viewportRect.style.top = `${(view.y - originY) * scale}px`;
+            this.viewportRect.style.width = `${view.width * scale}px`;
+            this.viewportRect.style.height = `${view.height * scale}px`;
         }
     }
 
-    // move o viewport ao ponto (clientX, clientY) da tela — mouse e touch.
-    // O ponto é preso ao espaço do mapa (bounds dos nodes) e o centro do
-    // viewport também: com view menor que o conteúdo, o retângulo laranja
-    // permanece dentro dos bounds; com view maior (zoom out), o clique
-    // ainda pan o centro dentro do espaço do conteúdo — nunca trava.
-    private moveTo(clientX: number, clientY: number): void {
+    private startDrag(clientX: number, clientY: number): void {
         const chart = this.chart;
         if (!chart || !this.bounds) return;
         const rect = this.map.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
-        const px = Math.min(Math.max(clientX - rect.left, PAD), rect.width - PAD);
-        const py = Math.min(Math.max(clientY - rect.top, PAD), rect.height - PAD);
+        const px = (clientX - rect.left) / rect.width;
+        const py = (clientY - rect.top) / rect.height;
         const b = this.bounds;
         const vp = chart.getViewport();
         const size = chart.getViewportSize();
-        const clampCenter = (value: number, start: number, extent: number, view: number) =>
-            view >= extent ? Math.min(Math.max(value, start), start + extent)
-                : Math.min(Math.max(value, start + view / 2), start + extent - view / 2);
-        const cx = clampCenter(b.x + (px - PAD) / this.scaleFactor, b.x, b.width, size.width / vp.zoom);
-        const cy = clampCenter(b.y + (py - PAD) / this.scaleFactor, b.y, b.height, size.height / vp.zoom);
-        chart.setViewport({
-            x: size.width / 2 - cx * vp.zoom,
-            y: size.height / 2 - cy * vp.zoom,
-        });
+        const cx = b.x + px * b.width;
+        const cy = b.y + py * b.height;
+        const viewX = -vp.x / vp.zoom;
+        const viewY = -vp.y / vp.zoom;
+        if (cx < viewX || cx > viewX + size.width / vp.zoom ||
+            cy < viewY || cy > viewY + size.height / vp.zoom) {
+            chart.setCenter(cx, cy);
+        }
+        this.dragPoint = { x: clientX, y: clientY };
+    }
+
+    private dragTo(clientX: number, clientY: number): void {
+        const chart = this.chart;
+        const point = this.dragPoint;
+        const bounds = this.bounds;
+        if (!chart || !point || !bounds) return;
+        const rect = this.map.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const vp = chart.getViewport();
+        const size = chart.getViewportSize();
+        this.dragPoint = { x: clientX, y: clientY };
+        chart.setCenter(
+            (size.width / 2 - vp.x) / vp.zoom + (clientX - point.x) * bounds.width / rect.width,
+            (size.height / 2 - vp.y) / vp.zoom + (clientY - point.y) * bounds.height / rect.height,
+        );
     }
 
     private applyStyles(): void {

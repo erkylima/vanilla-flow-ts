@@ -173,6 +173,7 @@ export class FlowChart extends HTMLElement {
                 width: 100%;
                 height: 100%;
                 position: relative;
+                transform-origin: 0 0;
                 top: 0;
                 left: 0;
             }

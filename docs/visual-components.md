@@ -71,8 +71,11 @@ all background, use `flowCss: 'background-image: none;'`.
 ## MiniMap
 
 Diagram thumbnail with the current viewport rectangle. Updates on move, zoom,
-node drag or resize, and on programmatic node add/remove; clicking (or
-dragging) on the thumbnail repositions the diagram.
+node drag or resize, and on programmatic node add/remove. The thumbnail fits
+both the nodes and the current viewport, so its bounds adjust as you pan and
+zoom. Drag the viewport rectangle to move the diagram, or click outside it
+to center the diagram on that point. Panning is unrestricted both on the
+MiniMap and directly on the canvas.
 
 ```ts
 const minimap = new FlowMiniMap({

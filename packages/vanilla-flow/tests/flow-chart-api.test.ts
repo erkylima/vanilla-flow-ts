@@ -111,6 +111,7 @@ describe('API imperativa — viewport', () => {
         const chart = createChart();
         chart.setViewport({ x: 10, y: 20, zoom: 2 });
         expect(chart.getViewport()).toEqual({ x: 10, y: 20, zoom: 2 });
+        expect(getComputedStyle(chart.board).transformOrigin).toBe('0 0');
     });
 
     it('setViewport limita o zoom entre 0.1 e 3', () => {
