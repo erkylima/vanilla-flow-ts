@@ -61,7 +61,7 @@ const config = {
 
 ## Arestas animadas {#fluxo-de-dados-animado}
 
-Cada aresta pode carries an animation flow via the `animation` option:
+Cada aresta pode carregar uma animação de fluxo por meio da opção `animation`:
 
 | Valor | Visual |
 | --- | --- |
