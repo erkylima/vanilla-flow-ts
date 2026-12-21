@@ -9,7 +9,7 @@ Cada conexão liga dois nodes pelas posições na lista `nodes` (começando em 1
 | `outputTarget` | `number` | qual porta de saída usar (1-based) |
 | `inputTarget` | `number` | qual porta de entrada usar (1-based) |
 | `edgeIndex` | `string` | identificador opcional (descontinuado — prefira o `id` na API imperativa) |
-| `type` | `EdgeType` | `bezier` (padrão), `straight` ou `smoothstep` |
+| `type` | `EdgeType` | `bezier` (padrão) ou `smoothstep` |
 | `label` | `string` | texto exibido no meio da aresta |
 | `data` | `any` | dados opcionais associados à aresta |
 
@@ -47,8 +47,7 @@ const config = {
   edges: [
     { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1,
       type: 'smoothstep', label: 'pedido' },
-    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1,
-      type: 'straight' },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
   ],
 };
 ```
@@ -57,7 +56,6 @@ const config = {
   orientação de cada port — nodes com `orientation: 'vertical'` conectam com
   curvas perpendiculares, e arestas que convergem no mesmo input se encontram
   limpo na porta.
-- `straight`: linha reta.
 - `smoothstep`: escada com cantos arredondados (`borderRadius` padrão 5) — o
   segmento final sempre corre ao longo do eixo do port de destino, então a
   seta nunca aponta para o lado errado.
@@ -69,7 +67,9 @@ const config = {
 A ponta da seta cai exatamente sobre o port de destino e a linha termina na
 base da seta — a geometria é computada em espaço de fluxo, então vale em
 qualquer nível de zoom. Múltiplas arestas convergindo no mesmo port de
-entrada encontram-se no mesmo ponto, sem se cruzarem.
+entrada encontram-se no mesmo ponto, sem se cruzarem. Quando o target está à
+esquerda do source (ou acima, nos ports verticais), a aresta vira uma curva em
+loop e ainda entra pelo lado que o port faceia.
 
 ## Arestas animadas {#fluxo-de-dados-animado}
 

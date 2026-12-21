@@ -16,7 +16,7 @@ Each connection links two nodes by their positions in the `nodes` list
 | `outputTarget` | `number` | which output port to use (1-based) |
 | `inputTarget` | `number` | which input port to use (1-based) |
 | `edgeIndex` | `string` | optional identifier (deprecated — prefer `id` in the imperative API) |
-| `type` | `EdgeType` | `bezier` (default), `straight` or `smoothstep` |
+| `type` | `EdgeType` | `bezier` (default) or `smoothstep` |
 | `label` | `string` | text displayed in the middle of the edge |
 | `data` | `any` | optional data associated with the edge |
 
@@ -56,8 +56,7 @@ const config = {
   edges: [
     { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1,
       type: 'smoothstep', label: 'request' },
-    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1,
-      type: 'straight' },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
   ],
 };
 ```
@@ -66,7 +65,6 @@ const config = {
   orientation of each port — nodes with `orientation: 'vertical'` get
   perpendicular connections, and edges converging on the same input meet
   cleanly at the port.
-- `straight`: straight line.
 - `smoothstep`: staircase with rounded corners (`borderRadius` default 5) —
   the final segment always runs along the target port's axis, so the arrow
   never points the wrong way.
@@ -78,7 +76,9 @@ const config = {
 The arrowhead tip lands exactly on the target port and the line stops at the
 arrow's base — the geometry is computed in flow space, so it holds at every
 zoom level. Multiple edges converging on the same input port meet at the same
-point without crossing each other.
+point without crossing each other. When the target sits to the left of the
+source (or above it for vertical ports), the edge draws as a loop curve so it
+still enters the port from the side the port faces.
 
 ## Animated edges {#animated-data-flow}
 

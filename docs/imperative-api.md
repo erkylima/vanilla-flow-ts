@@ -29,7 +29,7 @@ chart.getViewport(); // { x, y, zoom }
 chart.deleteNode(3);
 ```
 
-Available edge types: `bezier` (default), `straight` and `smoothstep`.
+Available edge types: `bezier` (default) and `smoothstep`.
 
 ## Nodes: CRUD and side effects
 

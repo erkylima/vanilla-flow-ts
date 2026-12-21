@@ -1,4 +1,4 @@
-export type EdgeType = 'bezier' | 'straight' | 'smoothstep';
+export type EdgeType = 'bezier' | 'smoothstep';
 
 export type EdgeOrientation = 'horizontal' | 'vertical';
 
@@ -21,16 +21,40 @@ export interface SmoothStepOptions extends EdgePathOptions {
 }
 
 /**
- * Caminho retilíneo entre dois pontos.
+ * A linha direta chega ao port pelo lado errado quando o sinal do delta
+ * contradiz a direção que o port faceia: ports horizontais só recebem wires
+ * que venham da esquerda (input, borda esquerda) e saiam para a direita
+ * (output); ports verticais, de cima (input, topo) e para baixo (output).
+ * Nessas situações o caminho vira uma curva em "S invertido" (loop) que
+ * sai e chega pelo lado certo do port.
  */
-export function getStraightPath(source: XYPosition, target: XYPosition): string {
+function shouldLoopPath(source: XYPosition, target: XYPosition, options: EdgePathOptions = {}): boolean {
+    const { sourceOrientation = 'horizontal', targetOrientation = 'horizontal' } = options;
+    const dx = target.x - source.x;
+    const dy = target.y - source.y;
+    const horizontalPort = sourceOrientation === 'horizontal' || targetOrientation === 'horizontal';
+    const verticalPort = sourceOrientation === 'vertical' || targetOrientation === 'vertical';
+    return (horizontalPort && dx < 0) || (verticalPort && dy < 0);
+}
+
+/**
+ * Caminho retilíneo entre dois pontos. Quando a linha direta entraria no
+ * port pelo lado errado (source à direita do target em ports horizontais,
+ * ou acima em ports verticais), delega para a curva bézier de loop.
+ */
+export function getStraightPath(source: XYPosition, target: XYPosition, options: EdgePathOptions = {}): string {
+    if (shouldLoopPath(source, target, options)) {
+        return getBezierPath(source, target, options);
+    }
     return `M ${source.x},${source.y} L ${target.x},${target.y}`;
 }
 
 /**
- * Curva bézier. Ports horizontais nos dois lados mantém o comportamento clássico
- * (tangentes horizontais no ponto médio); ports verticais fazem a curva sair do
- * port perpendicular a ele e chegar perpendicular ao port de destino.
+ * Curva bézier. Ports horizontais nos dois lados mantêm tangentes horizontais
+ * empurradas para fora dos ports (com o target à direita do source isso é o
+ * clássico ponto médio; à esquerda, vira um S invertido que entra pelo lado
+ * certo); ports verticais fazem a curva sair do port perpendicular a ele e
+ * chegar perpendicular ao port de destino.
  */
 export function getBezierPath(source: XYPosition, target: XYPosition, options: EdgePathOptions = {}): string {
     const { sourceOrientation = 'horizontal', targetOrientation = 'horizontal' } = options;
@@ -39,12 +63,16 @@ export function getBezierPath(source: XYPosition, target: XYPosition, options: E
     // offset vertical sempre para fora do port (base = +y, topo = -y); o piso
     // mantém a curva bem-formada quando os ports estão na mesma altura
     const kv = Math.max(Math.abs(dy) / 2, 20);
+    // o controle horizontal sempre empurra para fora do port (input à
+    // esquerda sai para a direita; output à direita chega pela esquerda),
+    // o que faz o backward edge fechar em S invertido em vez de atravessar
+    // o node e entrar pelo lado errado
     const c1 = sourceOrientation === 'vertical'
         ? { x: source.x, y: source.y + kv }
-        : { x: source.x + dx / 2, y: source.y };
+        : { x: source.x + Math.abs(dx) / 2, y: source.y };
     const c2 = targetOrientation === 'vertical'
         ? { x: target.x, y: target.y - kv }
-        : { x: target.x - dx / 2, y: target.y };
+        : { x: target.x - Math.abs(dx) / 2, y: target.y };
     return `M ${source.x},${source.y} C ${c1.x},${c1.y} ${c2.x},${c2.y} ${target.x},${target.y}`;
 }
 
@@ -52,7 +80,8 @@ export function getBezierPath(source: XYPosition, target: XYPosition, options: E
  * Escada com cantos arredondados. Cai para uma reta quando o raio
  * não cabe entre os dois pontos. O primeiro e o último segmento seguem a
  * orientação dos ports (H para horizontais, V para verticais); com os dois
- * eixos iguais a escada vira um Z com dois cantos.
+ * eixos iguais a escada vira um Z com dois cantos. Quando a escada entraria
+ * no port pelo lado errado, delega para a curva bézier de loop.
  */
 export function getSmoothStepPath(source: XYPosition, target: XYPosition, options: SmoothStepOptions = {}): string {
     const { borderRadius = 5, sourceOrientation = 'horizontal', targetOrientation = 'horizontal' } = options;
@@ -61,10 +90,15 @@ export function getSmoothStepPath(source: XYPosition, target: XYPosition, option
 
     const dx = tx - sx;
     const dy = ty - sy;
+
+    if (shouldLoopPath(source, target, options)) {
+        return getBezierPath(source, target, options);
+    }
+
     const radius = Math.max(0, Math.min(borderRadius, Math.abs(dx) / 2, Math.abs(dy) / 2));
 
     if (radius < 0.5) {
-        return getStraightPath(source, target);
+        return getStraightPath(source, target, options);
     }
 
     const signX = Math.sign(dx);
@@ -115,8 +149,6 @@ export function getSmoothStepPath(source: XYPosition, target: XYPosition, option
 
 export function getEdgePath(type: EdgeType, source: XYPosition, target: XYPosition, options?: SmoothStepOptions): string {
     switch (type) {
-        case 'straight':
-            return getStraightPath(source, target);
         case 'smoothstep':
             return getSmoothStepPath(source, target, options);
         case 'bezier':

@@ -70,7 +70,8 @@ describe('getEdgePath', () => {
     it('encaminha pelo tipo', () => {
         const source = { x: 0, y: 0 };
         const target = { x: 10, y: 10 };
-        expect(getEdgePath('straight', source, target)).toBe(getStraightPath(source, target));
+        // 'straight' saiu como tipo de edge: configs antigas caem no bezier (default)
+        expect(getEdgePath('straight' as any, source, target)).toBe(getBezierPath(source, target));
         expect(getEdgePath('smoothstep', source, target)).toBe(getSmoothStepPath(source, target));
         expect(getEdgePath('bezier', source, target)).toBe(getBezierPath(source, target));
         expect(getEdgePath('inexistente' as any, source, target)).toBe(getBezierPath(source, target));
@@ -82,5 +83,42 @@ describe('getEdgePath', () => {
         const opts = { sourceOrientation: 'vertical' as const };
         expect(getEdgePath('bezier', source, target, opts)).toBe(getBezierPath(source, target, opts));
         expect(getEdgePath('smoothstep', source, target, opts)).toBe(getSmoothStepPath(source, target, opts));
+    });
+});
+
+describe('entrada pelo lado certo do port (loop)', () => {
+    it('bezier backward fecha em S invertido entrando pela esquerda', () => {
+        const d = getBezierPath({ x: 100, y: 0 }, { x: 0, y: 100 });
+        expect(d).toBe('M 100,0 C 150,0 -50,100 0,100');
+    });
+
+    it('bezier com target vertical acima do source chega de cima', () => {
+        const d = getBezierPath({ x: 0, y: 100 }, { x: 100, y: 0 }, { targetOrientation: 'vertical' });
+        expect(d).toBe('M 0,100 C 50,100 100,-50 100,0');
+    });
+
+    it('straight backward delega para a curva de loop', () => {
+        expect(getStraightPath({ x: 100, y: 0 }, { x: 0, y: 100 })).toBe('M 100,0 C 150,0 -50,100 0,100');
+    });
+
+    it('smoothstep backward delega para a curva de loop', () => {
+        expect(getSmoothStepPath({ x: 100, y: 0 }, { x: 0, y: 100 }, { borderRadius: 10 })).toBe('M 100,0 C 150,0 -50,100 0,100');
+    });
+
+    it('straight forward diagonal continua reta', () => {
+        expect(getStraightPath({ x: 0, y: 0 }, { x: 100, y: 50 })).toBe('M 0,0 L 100,50');
+    });
+
+    it('mixed: source horizontal backward + target vertical forward', () => {
+        const d = getStraightPath({ x: 200, y: 0 }, { x: 100, y: 100 }, {
+            sourceOrientation: 'horizontal',
+            targetOrientation: 'vertical'
+        });
+        expect(d).toBe('M 200,0 C 250,0 100,50 100,100');
+    });
+
+    it('getEdgePath de smoothstep backward com orientação vertical chega de cima', () => {
+        expect(getEdgePath('smoothstep', { x: 0, y: 100 }, { x: 100, y: 0 }, { targetOrientation: 'vertical' }))
+            .toBe('M 0,100 C 50,100 100,-50 100,0');
     });
 });

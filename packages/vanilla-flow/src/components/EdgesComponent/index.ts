@@ -359,18 +359,17 @@ export class EdgesComponent extends HTMLElement {
 
         // o marker ancora na base (refX=0) e ocupa markerSize×stroke-width(2)
         // unidades de fluxo: recuar o endpoint esse comprimento deixa a ponta da
-        // seta exatamente no port e a linha fora do interior dela. Constante em
-        // coords de fluxo — sem /scale, a geometria não depende do zoom
+        // seta exatamente no port e a linha fora do interior dela. O port de
+        // destino sempre é aproximado na direção que faceia (horizontal: da
+        // esquerda; vertical: de cima), qualquer que seja o tipo da edge — o
+        // caminho com o target à esquerda do source fecha em um S invertido.
+        // Constante em coords de fluxo — sem /scale, a geometria não depende
+        // do zoom
         const markerPull = this.markerSize * 2;
         const type = active.type ?? 'bezier';
         const endVertical = active.endNode.props.orientation === 'vertical';
-        // sentido de aproximação do port de destino: o bezier vertical sempre
-        // chega de cima (controle acima do port); os outros seguem o sinal do delta
-        const signX = Math.sign(endX - startX) || 1;
-        const signY = Math.sign(endY - startY) || 1;
-        const approachY = endVertical && type !== 'bezier' ? signY : 1;
-        const pullX = endVertical ? 0 : -markerPull * signX;
-        const pullY = endVertical ? -markerPull * approachY : 0;
+        const pullX = endVertical ? 0 : -markerPull;
+        const pullY = endVertical ? -markerPull : 0;
 
         const adjustedStart = { x: startX - Math.min(startX, endX) + marginX, y: startY - Math.min(startY, endY) + marginY };
         const adjustedEnd = {
@@ -423,7 +422,7 @@ export class EdgesComponent extends HTMLElement {
         const adjustedEndX = endX - Math.min(startX, endX) + marginX;
         const adjustedEndY = endY - Math.min(startY, endY) + marginY;
 
-        this.newEdge.element.setAttribute('d', getEdgePath('straight', { x: adjustedStartX, y: adjustedStartY }, { x: adjustedEndX, y: adjustedEndY }));
+        this.newEdge.element.setAttribute('d', getEdgePath('bezier', { x: adjustedStartX, y: adjustedStartY }, { x: adjustedEndX, y: adjustedEndY }));
 
         this.newEdge.elementContainer.style.display = "block";
     }

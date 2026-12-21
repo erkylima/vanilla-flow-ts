@@ -22,7 +22,7 @@ chart.getViewport(); // { x, y, zoom }
 chart.deleteNode(3);
 ```
 
-Tipos de aresta disponíveis: `bezier` (padrão), `straight` e `smoothstep`.
+Tipos de aresta disponíveis: `bezier` (padrão) e `smoothstep`.
 
 ## Nodes: CRUD e efeitos colaterais
 
