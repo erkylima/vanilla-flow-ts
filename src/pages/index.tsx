@@ -53,7 +53,7 @@ export default function Home(): JSX.Element {
           </h2>
           <p>
             <Translate id="home.tryLede" description="Texto da seção de demo ao vivo">
-              Drag nodes, zoom with the mouse wheel and double-click a connection to remove it. The diagram below is the same example from the
+              Select a node to duplicate or remove it, drag connections between ports, and explore with zoom and the minimap. See the full configuration on the
             </Translate>
             <Link to={`${prefix}/docs/live-example`}>
               {/* o espaço fica dentro do Link: <Translate> só aceita um filho string */}

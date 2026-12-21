@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { translate } from '@docusaurus/Translate';
 import type { FlowChartConfig, NodeComponent } from 'vanilla-flow';
 
 export type LiveDemoVariant = 'tema' | 'componentes' | 'aws' | 'batch' | 'microfrontends' | 'streaming' | 'cicd';
@@ -68,16 +69,23 @@ const awsIcon = (file: string, label: string) =>
 
 const temaConfig: FlowChartConfig = {
   nodes: [
-    { id: 1, x: 40, y: 160, inputs: 0, outputs: 1, header: 'Evento', content: 'SQS' },
-    { id: 2, x: 260, y: 160, inputs: 1, outputs: 1, header: 'Consumer', content: 'Lambda' },
-    { id: 3, x: 480, y: 160, inputs: 1, outputs: 0, header: 'Reserva', content: 'DynamoDB' },
+    { id: 1, x: 40, y: 160, inputs: 0, outputs: 1, header: 'Webhook', content: 'Incoming events', nodeCss: STAGE_NODE_CSS('source') },
+    { id: 2, x: 260, y: 160, inputs: 1, outputs: 2, header: 'Router', content: 'Split the workflow', nodeCss: STAGE_NODE_CSS('core') },
+    { id: 3, x: 480, y: 60, inputs: 1, outputs: 1, header: 'Validate', content: 'Check the payload', nodeCss: STAGE_NODE_CSS('core') },
+    { id: 4, x: 480, y: 260, inputs: 1, outputs: 1, header: 'Enrich', content: 'Add context', nodeCss: STAGE_NODE_CSS('core') },
+    { id: 5, x: 700, y: 160, inputs: 2, outputs: 0, header: 'Store', content: 'Save the result', nodeCss: STAGE_NODE_CSS('sink') },
   ],
   edges: [
-    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
-    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, label: 'event' },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1, label: 'validate' },
+    { startNodeIndex: 2, endNodeIndex: 4, outputTarget: 2, inputTarget: 1, label: 'enrich' },
+    { startNodeIndex: 3, endNodeIndex: 5, outputTarget: 1, inputTarget: 1, label: 'verified' },
+    { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 2, label: 'context' },
   ],
-  nodeCss: AWS_NODE_CSS,
+  background: 'grid',
   headerCss: AWS_HEADER_CSS,
+  contentCss: STAGE_CONTENT_CSS,
+  theme: CHART_THEME,
 };
 
 const componentesConfig: FlowChartConfig = {
@@ -242,6 +250,7 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
 
     let disposed = false;
     let cycleTimer: number | undefined;
+    let fitFrame: number | undefined;
 
     // Import dinâmico: vanilla-flow registra os custom elements no carregamento
     // do módulo e toca em `customElements`, que não existe no Node durante o
@@ -250,18 +259,18 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
       if (disposed || !host) return;
       const { FlowChart, FlowControls, FlowMiniMap, FlowPanels, FlowNodeToolbar } = lib;
 
-      const chart = new FlowChart(configs[variant]);
+      const chart = new FlowChart(variant === 'tema' ? structuredClone(temaConfig) : configs[variant]);
       host.appendChild(chart);
 
       // Os recipes novos ocupam mais largura que o container da doc — o
       // fitView depois do primeiro frame já mostra o diagrama inteiro.
-      if (variant === 'streaming' || variant === 'cicd') {
-        requestAnimationFrame(() => chart.fitView());
+      if (variant === 'tema' || variant === 'streaming' || variant === 'cicd') {
+        fitFrame = requestAnimationFrame(() => chart.fitView(variant === 'tema' ? { padding: 48, maxZoom: 1 } : undefined));
       }
 
-      if (variant === 'componentes') {
+      if (variant === 'tema' || variant === 'componentes') {
         chart.wrapper.appendChild(new FlowControls({ orientation: 'vertical' }));
-        chart.wrapper.appendChild(new FlowMiniMap());
+        chart.wrapper.appendChild(variant === 'tema' ? new FlowMiniMap({ width: 150, height: 100 }) : new FlowMiniMap());
 
         const panels = new FlowPanels();
         panels.setAttribute('position', 'top-right');
@@ -269,8 +278,11 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
 
         const updatePanels = () => {
           const selection = chart.getSelection();
-          panels.textContent =
-            selection.nodes.length > 0
+          panels.textContent = variant === 'tema'
+            ? selection.nodes.length > 0
+              ? translate({ id: 'demo.selection', message: '{count} selected' }, { count: selection.nodes.length })
+              : translate({ id: 'demo.selectNode', message: 'Select a node to edit' })
+            : selection.nodes.length > 0
               ? `${selection.nodes.length} node(s) selecionado(s)`
               : 'selecione um node';
         };
@@ -278,9 +290,17 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
         chart.addEventListener('selectionChange', updatePanels);
 
         const toolbar = new FlowNodeToolbar();
-        toolbar.innerHTML =
-          '<button data-action="duplicate">Duplicar</button>' +
-          '<button data-action="remove">Remover</button>';
+        const duplicate = document.createElement('button');
+        duplicate.dataset.action = 'duplicate';
+        duplicate.textContent = variant === 'tema' ? translate({ id: 'demo.duplicate', message: 'Duplicate' }) : 'Duplicar';
+        const remove = document.createElement('button');
+        remove.dataset.action = 'remove';
+        remove.textContent = variant === 'tema' ? translate({ id: 'demo.remove', message: 'Remove' }) : 'Remover';
+        toolbar.append(duplicate, remove);
+        if (variant === 'tema') {
+          toolbar.addEventListener('mousedown', (event) => event.stopPropagation());
+          toolbar.addEventListener('touchstart', (event) => event.stopPropagation());
+        }
         toolbar.addEventListener('click', (event) => {
           const action = (event.target as HTMLElement).closest('button')?.dataset.action;
           const selection = chart.getSelection().nodes;
@@ -476,9 +496,12 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
     return () => {
       disposed = true;
       if (cycleTimer !== undefined) window.clearInterval(cycleTimer);
+      if (fitFrame !== undefined) window.cancelAnimationFrame(fitFrame);
       host.innerHTML = '';
     };
   }, [variant]);
 
-  return <div ref={hostRef} className="vf-demo" aria-label="Diagrama de exemplo interativo" />;
+  return <div ref={hostRef} className={variant === 'tema' ? 'vf-demo vf-demo-showcase' : 'vf-demo'} aria-label={variant === 'tema'
+    ? translate({ id: 'demo.label', message: 'Interactive workflow diagram' })
+    : 'Diagrama de exemplo interativo'} />;
 }

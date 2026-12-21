@@ -128,6 +128,16 @@ pre {
   height: 440px;
 }
 
+.vf-demo-showcase {
+  height: 500px;
+}
+
+@media (max-width: 600px) {
+  .vf-demo-showcase {
+    height: 420px;
+  }
+}
+
 .vf-demo flow-chart {
   display: block;
   width: 100%;
@@ -141,6 +151,10 @@ pre {
   width: 100% !important;
   height: 100% !important;
   border: none !important;
+}
+
+.vf-demo-showcase flow-chart .wrapper {
+  isolation: isolate;
 }
 
 /* Labels de aresta: o lib usa fill escuro com halo branco (fixo); a

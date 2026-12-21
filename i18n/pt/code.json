@@ -20,7 +20,7 @@
     "description": "Título da seção de demo ao vivo"
   },
   "home.tryLede": {
-    "message": "Arraste os nodes, zome com a roda do mouse e dê clique duplo em uma conexão para removê-la. O diagrama abaixo é o mesmo exemplo da",
+    "message": "Selecione um node para duplicar ou remover, arraste conexões entre portas e explore com o zoom e o minimapa. Veja a configuração completa na",
     "description": "Texto da seção de demo ao vivo"
   },
   "home.liveExample": {
@@ -58,5 +58,20 @@
   "home.recipeCicd": {
     "message": "Pipeline CI/CD",
     "description": "Nome do recipe de pipeline CI/CD"
+  },
+  "demo.selection": {
+    "message": "{count} selecionado(s)"
+  },
+  "demo.selectNode": {
+    "message": "Selecione um node para editar"
+  },
+  "demo.duplicate": {
+    "message": "Duplicar"
+  },
+  "demo.remove": {
+    "message": "Remover"
+  },
+  "demo.label": {
+    "message": "Diagrama de fluxo interativo"
   }
 }
