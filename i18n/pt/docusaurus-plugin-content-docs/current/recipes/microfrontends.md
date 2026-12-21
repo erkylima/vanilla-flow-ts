@@ -21,6 +21,10 @@ import LiveDemo from '@site/src/components/LiveDemo';
 
 ## A configuração completa
 
+As cores usam variáveis CSS do site (ver
+[pipeline de eventos](./event-streaming.md#o-design-tema-estação)); defina
+variáveis equivalentes na sua aplicação.
+
 ```ts
 import { FlowChart, FlowChartConfig } from 'vanilla-flow';
 
@@ -39,8 +43,8 @@ const config: FlowChartConfig = {
     { startNodeIndex: 2, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
     { startNodeIndex: 3, endNodeIndex: 5, outputTarget: 1, inputTarget: 1 },
   ],
-  nodeCss: 'background-color: #fff; border: 1px solid #1D2530; width: 140px;',
-  headerCss: 'background-color: #171E26; color: #FAFAF7; font-size: 12px;',
+  nodeCss: 'background-color: var(--vf-demo-node-bg); border: 1px solid var(--vf-demo-node-border); width: 140px;',
+  headerCss: 'background-color: var(--vf-demo-header-bg); color: var(--vf-demo-header-color); font-size: 12px;',
 };
 
 const chart = new FlowChart(config);

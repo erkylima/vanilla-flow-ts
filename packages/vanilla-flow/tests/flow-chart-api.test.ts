@@ -99,6 +99,23 @@ describe('API imperativa — edges', () => {
         expect(chart.deleteEdges(['2-0-3-0', 'inexistente'])).toBe(1);
         expect(chart.getEdges()).toHaveLength(0);
     });
+
+    it('não anima arestas de configurações antigas com animate', () => {
+        const requestFrame = vi.spyOn(window, 'requestAnimationFrame');
+        const chart = new FlowChart({
+            nodes: JSON.parse(JSON.stringify(nodes)),
+            edges: JSON.parse('[{"startNodeIndex":1,"endNodeIndex":2,"outputTarget":1,"inputTarget":1,"animate":true}]'),
+        });
+        try {
+            document.body.appendChild(chart);
+            expect(chart.getEdges()).toHaveLength(1);
+            expect(chart.querySelector('.edge-packet')).toBeNull();
+            expect(requestFrame).not.toHaveBeenCalled();
+        } finally {
+            chart.remove();
+            requestFrame.mockRestore();
+        }
+    });
 });
 
 describe('API imperativa — viewport', () => {
@@ -111,6 +128,7 @@ describe('API imperativa — viewport', () => {
         const chart = createChart();
         chart.setViewport({ x: 10, y: 20, zoom: 2 });
         expect(chart.getViewport()).toEqual({ x: 10, y: 20, zoom: 2 });
+        expect(getComputedStyle(chart.board).transformOrigin).toBe('0 0');
     });
 
     it('setViewport limita o zoom entre 0.1 e 3', () => {

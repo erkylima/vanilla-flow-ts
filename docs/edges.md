@@ -19,7 +19,6 @@ Each connection links two nodes by their positions in the `nodes` list
 | `type` | `EdgeType` | `bezier` (default), `straight` or `smoothstep` |
 | `label` | `string` | text displayed in the middle of the edge |
 | `data` | `any` | optional data associated with the edge |
-| `animate` | `boolean` | animates data packets traveling along the edge |
 
 Beyond the declared connections, the user can create edges by dragging from a
 node's output port to another node's input port, and remove them with a double
@@ -69,31 +68,10 @@ const config = {
 - `label`: an SVG `<text>` at the edge's midpoint — useful for contracts
   between stages (the [batch](./recipes/batch-processing.md) recipe).
 
-## Animated data flow
+## Removed animation {#animated-data-flow}
 
-With `animate: true`, glowing packets travel along the edge at a constant
-speed — data visibly floating from the emitting node to the receiving one.
-Two packets per edge in opposite phases make the flow feel continuous, and
-each packet fades in at the source and fades out at the target. The color
-follows the theme: `--vf-packet` if set, otherwise `--vf-accent`.
-
-```ts
-const config = {
-  nodes: [/* ... */],
-  edges: [
-    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1,
-      animate: true },
-  ],
-};
-```
-
-Packets follow the current edge geometry, so dragging nodes or zooming keeps
-the animation attached to the line. `prefers-reduced-motion` disables them.
-
-See the [AWS microservices](./recipes/aws-microservices.md) recipe for the
-pattern in a full diagram — payloads live in each node's `data` (inherited hop
-by hop), travel along the animated edges and are shown in a panel and in an
-editable sidebar opened by double-click.
+The edge packet animation and `animate` option have been removed. Remove
+`animate` from edge configurations and `addEdge` calls when upgrading.
 
 ## User-driven creation and removal
 

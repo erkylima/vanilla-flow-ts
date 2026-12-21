@@ -58,7 +58,10 @@ fundo, use `flowCss: 'background-image: none;'`.
 
 Miniatura do diagrama com o retângulo do viewport atual. Atualiza ao mover,
 zoomar, arrastar ou redimensionar nodes e ao adicionar/remover nodes
-programaticamente; clicar (ou arrastar) na miniatura reposiciona o diagrama.
+programaticamente. A miniatura inclui os nodes e o viewport atual, ajustando
+seus limites ao mover ou aplicar zoom. Arraste o retângulo do viewport para
+mover o diagrama ou clique fora dele para centralizar nesse ponto. O movimento
+é livre tanto pelo MiniMap quanto diretamente no canvas.
 
 ```ts
 const minimap = new FlowMiniMap({

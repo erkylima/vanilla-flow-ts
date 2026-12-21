@@ -79,7 +79,6 @@ export class FlowBackground extends HTMLElement {
         if (!this.chart) return;
         const { x, y, zoom } = this.chart.getViewport();
         this.pattern.style.backgroundPosition = `${x}px ${y}px`;
-        // o padrão escala com o zoom, como no React Flow
         this.pattern.style.backgroundSize = this.backgroundSizeCss(zoom);
     }
 

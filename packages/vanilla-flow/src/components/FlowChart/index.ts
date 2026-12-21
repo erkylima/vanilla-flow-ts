@@ -49,12 +49,11 @@ export interface FlowEdgeDefinition {
     type?: EdgeType;
     data?: any;
     label?: string;
-    animate?: boolean;
 }
 
 export interface FlowChartConfig {
     nodes: NodeProps[];
-    edges: { startNodeIndex: number; endNodeIndex: number; inputTarget: number; outputTarget: number; edgeIndex?: string; type?: EdgeType; data?: any; label?: string; animate?: boolean }[];
+    edges: { startNodeIndex: number; endNodeIndex: number; inputTarget: number; outputTarget: number; edgeIndex?: string; type?: EdgeType; data?: any; label?: string }[];
     edgeCss?: CSSStyleSheet;
     flowCss?: string;
     cssImports?: string[];
@@ -173,6 +172,7 @@ export class FlowChart extends HTMLElement {
                 width: 100%;
                 height: 100%;
                 position: relative;
+                transform-origin: 0 0;
                 top: 0;
                 left: 0;
             }
@@ -276,8 +276,7 @@ export class FlowChart extends HTMLElement {
                 outputTarget: edgeConfig.outputTarget - 1,
                 type: edgeConfig.type,
                 data: edgeConfig.data,
-                label: edgeConfig.label,
-                animate: edgeConfig.animate
+                label: edgeConfig.label
             })),
             flowchart: this
         };
@@ -696,8 +695,7 @@ export class FlowChart extends HTMLElement {
             outputTarget: sourceHandle,
             type: definition.type,
             data: definition.data,
-            label: definition.label,
-            animate: definition.animate
+            label: definition.label
         };
         this.edgesComponent.addEdge(edge);
 

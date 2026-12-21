@@ -101,21 +101,6 @@ describe('FlowMiniMap', () => {
         expect(map.querySelectorAll('.node')).toHaveLength(3);
     });
 
-    // bounds dos nodes no fixture: x 100..600, y 100..240 (fallbacks 100×40 do getNodesBounds)
-    function createSizedChart(): FlowChart {
-        const chart = new FlowChart({ nodes: JSON.parse(JSON.stringify(nodes)), edges: [] });
-        Object.defineProperty(chart.wrapper, 'clientWidth', { value: 400, configurable: true });
-        Object.defineProperty(chart.wrapper, 'clientHeight', { value: 300, configurable: true });
-        document.body.appendChild(chart);
-        return chart;
-    }
-
-    function mockMapRect(mini: FlowMiniMap): HTMLElement {
-        const map = mini.shadowRoot!.querySelector('.map') as HTMLElement;
-        map.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 150 } as DOMRect);
-        return map;
-    }
-
     function touchEvent(type: string, x: number, y: number): Event {
         const e = new Event(type, { bubbles: true, cancelable: true }) as Event & {
             touches: { identifier: number; clientX: number; clientY: number }[];
@@ -127,64 +112,156 @@ describe('FlowMiniMap', () => {
         return e;
     }
 
-    it('clicar no minimapa centraliza o viewport no ponto clicado', () => {
-        const chart = createSizedChart();
+    function createSizedChartWithMini(): { chart: FlowChart; mini: FlowMiniMap; map: HTMLElement } {
+        const chart = new FlowChart({ nodes: JSON.parse(JSON.stringify(nodes)), edges: [] });
+        Object.defineProperty(chart.wrapper, 'clientWidth', { value: 400, configurable: true });
+        Object.defineProperty(chart.wrapper, 'clientHeight', { value: 300, configurable: true });
         const mini = new FlowMiniMap();
+        const map = mini.shadowRoot!.querySelector('.map') as HTMLElement;
+        map.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 150 } as DOMRect);
+        document.body.appendChild(chart);
         chart.wrapper.appendChild(mini);
-        const map = mockMapRect(mini);
-        map.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 100, clientY: 75 }));
+        return { chart, mini, map };
+    }
 
-        const vp = chart.getViewport();
-        // clique no centro do mapa → centro do viewport no centro dos bounds
-        // (viewport 400×300 é maior que os bounds em y, então centraliza em 170)
-        expect(vp.x).toBe(400 / 2 - (100 + 500 / 2));
-        expect(vp.y).toBe(300 / 2 - (100 + 140 / 2));
+    it('projeta nodes e viewport na mesma escala e inclui ambos no mapa', () => {
+        const { mini, map } = createSizedChartWithMini();
+        const first = map.querySelector('.node') as HTMLElement;
+        const last = map.querySelectorAll<HTMLElement>('.node')[2];
+        const rect = mini.shadowRoot!.querySelector('.viewport') as HTMLElement;
+        // União 600×300; viewBox equivalente a 640×480 após ajuste de proporção.
+        expect(parseFloat(first.style.left)).toBeCloseTo(37.5);
+        expect(parseFloat(first.style.top)).toBeCloseTo(59.375);
+        expect(parseFloat(first.style.width)).toBeCloseTo(31.25);
+        expect(parseFloat(last.style.left)).toBeCloseTo(162.5);
+        expect(parseFloat(rect.style.left)).toBeCloseTo(6.25);
+        expect(parseFloat(rect.style.top)).toBeCloseTo(28.125);
+        expect(parseFloat(rect.style.width)).toBeCloseTo(125);
+        expect(parseFloat(rect.style.height)).toBeCloseTo(93.75);
     });
 
-    it('clicar nas bordas mantém o retângulo do viewport dentro dos bounds', () => {
-        const chart = createSizedChart();
-        const mini = new FlowMiniMap();
-        chart.wrapper.appendChild(mini);
-        const map = mockMapRect(mini);
-        map.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 200, clientY: 150 }));
-
-        const vp = chart.getViewport();
-        // canto inferior direito: x preso ao canto direito dos bounds
-        // (centro máximo = 600 - 400/2 = 400); y centraliza (viewport maior que os bounds)
-        expect(vp.x).toBe(400 / 2 - 400);
-        expect(vp.y).toBe(300 / 2 - 170);
+    it('usa o tamanho interno do mapa também para converter cliques', () => {
+        const { chart, mini, map } = createSizedChartWithMini();
+        Object.defineProperty(map, 'clientWidth', { value: 198 });
+        Object.defineProperty(map, 'clientHeight', { value: 148 });
+        map.getBoundingClientRect = () => ({ left: 10, top: 20, width: 198, height: 148 } as DOMRect);
+        mini.update();
+        const node = map.querySelectorAll<HTMLElement>('.node')[2];
+        const x = 10 + parseFloat(node.style.left) + parseFloat(node.style.width) / 2;
+        const y = 20 + parseFloat(node.style.top) + parseFloat(node.style.height) / 2;
+        map.dispatchEvent(new MouseEvent('mousedown', { clientX: x, clientY: y }));
+        expect(chart.getViewport().x).toBeCloseTo(-350);
+        expect(chart.getViewport().y).toBeCloseTo(-70);
+        window.dispatchEvent(new MouseEvent('mouseup'));
     });
 
-    it('arrastar para fora do minimapa não ultrapassa os limites do conteúdo', () => {
-        const chart = createSizedChart();
-        const mini = new FlowMiniMap();
-        chart.wrapper.appendChild(mini);
-        const map = mockMapRect(mini);
-        map.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 100, clientY: 75 }));
-        window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 9999, clientY: 9999 }));
+    it('clicar fora do viewport centraliza no ponto do mapa', () => {
+        const { chart, map } = createSizedChartWithMini();
+        map.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 180, clientY: 75 }));
+        expect(chart.getViewport().x).toBeCloseTo(-356);
+        expect(chart.getViewport().y).toBeCloseTo(0);
+        window.dispatchEvent(new MouseEvent('mouseup'));
+    });
 
-        const vp = chart.getViewport();
-        expect(vp.x).toBe(400 / 2 - 400); // preso à borda direita dos bounds
-        expect(vp.y).toBe(300 / 2 - 170);
+    it('arrastar o viewport não salta e continua fora do mapa', () => {
+        const { chart, map } = createSizedChartWithMini();
+        map.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 100, clientY: 75 }));
+        expect(chart.getViewport().x).toBe(0);
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: 120, clientY: 75 }));
+        expect(chart.getViewport().x).toBeCloseTo(-64);
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: 220, clientY: 75 }));
+        const moved = chart.getViewport().x;
+        expect(moved).toBeLessThan(-275);
+        window.dispatchEvent(new MouseEvent('mouseup'));
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: 230, clientY: 75 }));
+        expect(chart.getViewport().x).toBe(moved);
+    });
+
+    it('permite arrastar além dos nodes e inverter a direção', () => {
+        const { chart, mini, map } = createSizedChartWithMini();
+        chart.setViewport({ x: -300, y: -180, zoom: 2 });
+        const rect = mini.shadowRoot!.querySelector('.viewport') as HTMLElement;
+        const x = parseFloat(rect.style.left) + parseFloat(rect.style.width) / 2;
+        const y = parseFloat(rect.style.top) + parseFloat(rect.style.height) / 2;
+        map.dispatchEvent(new MouseEvent('mousedown', { clientX: x, clientY: y }));
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: x + 500, clientY: y + 500 }));
+        const first = chart.getViewport();
+        expect(first.x).toBeLessThan(-950);
+        expect(first.y).toBeLessThan(-300);
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: x + 510, clientY: y + 510 }));
+        const second = chart.getViewport();
+        expect(second.x).toBeLessThan(first.x);
+        expect(second.y).toBeLessThan(first.y);
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: x + 500, clientY: y + 500 }));
+        expect(chart.getViewport().x).toBeGreaterThan(second.x);
+        expect(chart.getViewport().y).toBeGreaterThan(second.y);
+        window.dispatchEvent(new MouseEvent('mouseup'));
+    });
+
+    it('aproxima o viewport das bordas verticais ao mover para longe dos nodes', () => {
+        const { chart, mini, map } = createSizedChartWithMini();
+        chart.setViewport({ x: -300, y: -180, zoom: 2 });
+        const rect = mini.shadowRoot!.querySelector('.viewport') as HTMLElement;
+        const x = parseFloat(rect.style.left) + parseFloat(rect.style.width) / 2;
+        const y = parseFloat(rect.style.top) + parseFloat(rect.style.height) / 2;
+        map.dispatchEvent(new MouseEvent('mousedown', { clientX: x, clientY: y }));
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: -10000 }));
+        expect(parseFloat(rect.style.top)).toBeLessThan(6);
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: 10000 }));
+        expect(parseFloat(rect.style.top) + parseFloat(rect.style.height)).toBeGreaterThan(144);
+        window.dispatchEvent(new MouseEvent('mouseup'));
+    });
+
+    it('permite movimento quando o viewport é maior que os nodes', () => {
+        const { chart, mini, map } = createSizedChartWithMini();
+        chart.setViewport({ x: 0, y: 0, zoom: 0.5 });
+        const rect = mini.shadowRoot!.querySelector('.viewport') as HTMLElement;
+        const x = parseFloat(rect.style.left) + parseFloat(rect.style.width) / 2;
+        const y = parseFloat(rect.style.top) + parseFloat(rect.style.height) / 2;
+        map.dispatchEvent(new MouseEvent('mousedown', { clientX: x, clientY: y }));
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: 10000, clientY: 10000 }));
+        expect(chart.getViewport().x).toBeLessThan(-12.5);
+        expect(chart.getViewport().y).toBeLessThan(-20);
+        window.dispatchEvent(new MouseEvent('mouseup'));
     });
 
     it('toque arrasta o viewport e para no touchend', () => {
-        const chart = createSizedChart();
-        const mini = new FlowMiniMap();
-        chart.wrapper.appendChild(mini);
-        const map = mockMapRect(mini);
-
+        const { chart, map } = createSizedChartWithMini();
         map.dispatchEvent(touchEvent('touchstart', 100, 75));
-        const mid = chart.getViewport();
-        expect(mid.x).toBe(400 / 2 - 350);
+        window.dispatchEvent(touchEvent('touchmove', 120, 75));
+        expect(chart.getViewport().x).toBeCloseTo(-64);
+        window.dispatchEvent(touchEvent('touchmove', 10000, 75));
+        const moved = chart.getViewport().x;
+        expect(moved).toBeLessThan(-275);
+        window.dispatchEvent(touchEvent('touchend', 10000, 75));
+        window.dispatchEvent(touchEvent('touchmove', 140, 75));
+        expect(chart.getViewport().x).toBe(moved);
+    });
 
-        window.dispatchEvent(touchEvent('touchmove', 9999, 75));
-        const edge = chart.getViewport();
-        expect(edge.x).toBe(400 / 2 - 400); // preso à borda mesmo com toque fora do mapa
-
-        window.dispatchEvent(touchEvent('touchend', 9999, 75));
-        window.dispatchEvent(touchEvent('touchmove', 10, 10));
-        expect(chart.getViewport().x).toBe(edge.x); // sem toque ativo, não move
+    it('zoom altera a área visível e pan distante mantém tudo no mapa', () => {
+        const { chart, mini, map } = createSizedChartWithMini();
+        const rect = mini.shadowRoot!.querySelector('.viewport') as HTMLElement;
+        const initialWidth = parseFloat(rect.style.width);
+        chart.setViewport({ zoom: 2 });
+        expect(parseFloat(rect.style.width)).toBeLessThan(initialWidth);
+        chart.setViewport({ zoom: 0.5 });
+        expect(parseFloat(rect.style.width)).toBeGreaterThan(initialWidth);
+        chart.setViewport({ zoom: 0.1, x: -5000, y: -5000 });
+        const left = parseFloat(rect.style.left);
+        const top = parseFloat(rect.style.top);
+        const width = parseFloat(rect.style.width);
+        const height = parseFloat(rect.style.height);
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(top).toBeGreaterThanOrEqual(0);
+        expect(left + width).toBeLessThanOrEqual(200);
+        expect(top + height).toBeLessThanOrEqual(150);
+        expect(width / height).toBeCloseTo(4 / 3);
+        for (const node of map.querySelectorAll<HTMLElement>('.node')) {
+            expect(parseFloat(node.style.left)).toBeGreaterThanOrEqual(0);
+            expect(parseFloat(node.style.top)).toBeGreaterThanOrEqual(0);
+            expect(parseFloat(node.style.left) + parseFloat(node.style.width)).toBeLessThanOrEqual(200);
+            expect(parseFloat(node.style.top) + parseFloat(node.style.height)).toBeLessThanOrEqual(150);
+        }
     });
 });
 
