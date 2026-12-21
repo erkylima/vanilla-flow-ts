@@ -180,7 +180,11 @@ export class NodeComponent extends HTMLElement {
                     user-select: none;
                     z-index: 1;
                     text-align: center;
-                    padding: 0px;
+                    /* o padding afasta o header/content das barras de port,
+                       que cruzam a borda do node; border-box mantém o
+                       width nominal de 100px */
+                    padding: 6px 10px;
+                    box-sizing: border-box;
                     width: 100px;
                     height: auto;
                     transition: border ease 0.2s, box-shadow ease 0.2s;
@@ -232,8 +236,10 @@ export class NodeComponent extends HTMLElement {
                     pointer-events: all;
                     cursor: initial;
                     background-color: #9c9c9c;
-                    width: 6px;
-                    height: 12px;
+                    /* a barrinha acompanha a direção dos wires: deitada
+                       (12×6) nos ports horizontais, em pé (6×12) nos
+                       verticais */
+                    ${vertical ? 'width: 6px; height: 12px;' : 'width: 12px; height: 6px;'}
                     margin: ${vertical ? '0px 6px' : '6px 0px'};
                     box-shadow: 1px 1px 11px -6px rgba(0, 0, 0, 0.75);
                 }
