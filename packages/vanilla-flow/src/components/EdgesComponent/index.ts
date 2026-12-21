@@ -62,6 +62,9 @@ export class EdgesComponent extends HTMLElement {
     private readonly packets: Packet[] = [];
     private packetRaf: number | null = null;
     private static readonly PACKET_SPEED = 70; // px/s ao longo da aresta
+    /** raio do auto-attach em coords de fluxo: soltar o drag dentro dele
+        encerra a conexão no port de entrada mais próximo */
+    private static readonly ATTACH_RADIUS = 30;
     constructor(props: EdgeProps) {
         super();
         this.props = props;
@@ -398,8 +401,16 @@ export class EdgesComponent extends HTMLElement {
         const scale = this.props.flowchart.scale;
         const rect = this.gestureRect ?? this.getBoundingClientRect();
 
-        const endX = (clientX - rect.left) / scale;
-        const endY = (clientY - rect.top) / scale;
+        let endX = (clientX - rect.left) / scale;
+        let endY = (clientY - rect.top) / scale;
+
+        // auto-attach visual: perto de um port de entrada o endpoint do
+        // preview trava no port — o encaixe vira visível antes de soltar
+        const snap = this.findNearestPort(clientX, clientY);
+        if (snap) {
+            endX = snap.x;
+            endY = snap.y;
+        }
 
         const startX = this.startNewEdgeX;
         const startY = this.startNewEdgeY;
@@ -430,6 +441,12 @@ export class EdgesComponent extends HTMLElement {
     }
 
     private onMouseUp(event: MouseEvent) {
+        // auto-attach: soltou perto de um port de entrada sem cair em cima —
+        // encerra a conexão no port mais próximo em vez de descartar o gesto
+        if (this.hasNewEdge) {
+            const snap = this.findNearestPort(event.clientX, event.clientY);
+            if (snap) this.endNewEdgeAtNode(snap.node, snap.index);
+        }
         if (this.reconnecting && this.hasNewEdge) {
             // soltou em espaço vazio: restaura a aresta original
             const idx = this.props.actives.indexOf(this.reconnecting);
@@ -446,6 +463,39 @@ export class EdgesComponent extends HTMLElement {
             this.currentStartNode = null;
             this.currentOutputIndex = -1;
         }
+    }
+
+    /**
+     * Port de entrada mais próximo do ponto (coords de tela), dentro do
+     * raio do auto-attach — retorna o port em coords de fluxo. O preview
+     * do drag trava nele e o mouseup encerra a conexão ali.
+     */
+    private findNearestPort(clientX: number, clientY: number): { node: NodeComponent; index: number; x: number; y: number } | null {
+        const rect = this.gestureRect ?? this.getBoundingClientRect();
+        const scale = this.props.flowchart.scale;
+        const x = (clientX - rect.left) / scale;
+        const y = (clientY - rect.top) / scale;
+
+        let nearest: { node: NodeComponent; index: number; x: number; y: number } | null = null;
+        let best = EdgesComponent.ATTACH_RADIUS;
+
+        const nodes = this.props.flowchart.getNodeElements() as NodeComponent[];
+        for (const node of nodes) {
+            // o próprio node de origem nunca é alvo do auto-attach
+            if (node === this.currentStartNode) continue;
+            for (let i = 0; i < node.props.inputs; i += 1) {
+                const offset = node.getHandleOffset('inputs', i);
+                if (!offset) continue;
+                const px = node.props.x + offset.x;
+                const py = node.props.y + offset.y;
+                const dist = Math.hypot(px - x, py - y);
+                if (dist < best) {
+                    best = dist;
+                    nearest = { node, index: i, x: px, y: py };
+                }
+            }
+        }
+        return nearest;
     }
 
     private setEdgeDisplay(exchange: EdgeExchange | undefined, display: string) {

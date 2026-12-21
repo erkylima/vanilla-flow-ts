@@ -340,3 +340,43 @@ describe('eventos padronizados', () => {
         expect(received).toEqual(['moveStart', 'move', 'moveEnd']);
     });
 });
+
+describe('auto-attach de conexões', () => {
+    // no jsdom os getBoundingClientRect são zerados: o offset do port vem
+    // {x: 0, y: 0} e o port de entrada ancora em (node.props.x, node.props.y)
+    it('mouseup perto de um port de entrada cria a edge', () => {
+        const chart = createChart();
+        const events: string[] = [];
+        ['connectStart', 'connect', 'connectEnd'].forEach(name =>
+            chart.addEventListener(name, () => events.push(name)));
+
+        const [a, b] = chart.getNodeElements() as NodeComponent[];
+        chart.edgesComponent.startNewEdgeFromNode(a, 0);
+        // soltando a ~14px do port de b (raio do auto-attach é 30px)
+        window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, clientX: b.props.x + 10, clientY: b.props.y + 10 }));
+
+        expect(chart.getEdges()).toHaveLength(1);
+        expect(events).toEqual(['connectStart', 'connect', 'connectEnd']);
+    });
+
+    it('mouseup longe do port descarta o gesto', () => {
+        const chart = createChart();
+        const [a] = chart.getNodeElements() as NodeComponent[];
+        chart.edgesComponent.startNewEdgeFromNode(a, 0);
+        window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, clientX: a.props.x + 500, clientY: a.props.y + 500 }));
+
+        expect(chart.getEdges()).toHaveLength(0);
+    });
+
+    it('reconexão: mouseup perto de outro port move a edge', () => {
+        const chart = createChart();
+        chart.addEdge({ source: 1, target: 2 });
+        const [a, , c] = chart.getNodeElements() as NodeComponent[];
+        // output de a já conectado → o gesto vira reconexão
+        chart.edgesComponent.startNewEdgeFromNode(a, 0);
+        window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, clientX: c.props.x + 5, clientY: c.props.y + 5 }));
+
+        expect(chart.getEdges()).toHaveLength(1);
+        expect(chart.getEdges()[0].endNode).toBe(c);
+    });
+});
