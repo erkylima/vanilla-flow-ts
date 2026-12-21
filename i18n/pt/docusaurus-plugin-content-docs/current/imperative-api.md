@@ -22,7 +22,7 @@ chart.getViewport(); // { x, y, zoom }
 chart.deleteNode(3);
 ```
 
-Tipos de aresta disponíveis: `bezier` (padrão), `straight` e `smoothstep`.
+Tipos de aresta disponíveis: `bezier` (padrão) e `smoothstep`. Passe `arrow: false` para desenhar a edge só como a linha entre os ports (sem ponta de seta) — ver [Edges](./edges.md).
 
 ## Nodes: CRUD e efeitos colaterais
 
@@ -54,6 +54,8 @@ const edge = chart.addEdge({
   type: 'smoothstep',
   label: 'produtos',
   data: { retry: true },
+  animation: 'ants',    // 'ants' | 'packet' — fluxo animado (ver Arestas)
+  arrow: false,         // só a linha entre os ports (sem ponta de seta)
 });
 ```
 

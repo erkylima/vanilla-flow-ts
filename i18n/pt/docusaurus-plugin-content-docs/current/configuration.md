@@ -9,6 +9,8 @@ Tudo que o `FlowChart` aceita está no objeto de configuração:
 | `nodeCss` | `string` | não | CSS aplicado a todos os nodes |
 | `headerCss` | `string` | não | CSS do cabeçalho de cada node |
 | `contentCss` | `string` | não | CSS do corpo de cada node |
+| `inputCss` | `string` | não | CSS dentro de todas as barras de port de entrada — o `inputCss` do node tem precedência |
+| `outputCss` | `string` | não | CSS dentro de todos os ports de saída — o `outputCss` do node tem precedência |
 | `flowCss` | `string` | não | CSS da área do diagrama (fundo) |
 | `edgeCss` | `CSSStyleSheet` | não | CSS das arestas |
 | `cssImports` | `string[]` | não | CSS externas importadas junto (ícones, fontes) |

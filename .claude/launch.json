@@ -12,6 +12,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "8090", "--directory", "packages/vanilla-flow/dist"],
       "port": 8090
+    },
+    {
+      "name": "vanilla-flow-site",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8080", "--directory", "build"],
+      "port": 8080
     }
   ]
 }

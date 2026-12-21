@@ -50,17 +50,21 @@ export interface FlowEdgeDefinition {
     data?: any;
     label?: string;
     animation?: EdgeAnimation;
+    /** false: a edge é só a linha entre os ports — sem ponta de seta no target */
+    arrow?: boolean;
 }
 
 export interface FlowChartConfig {
     nodes: NodeProps[];
-    edges: { startNodeIndex: number; endNodeIndex: number; inputTarget: number; outputTarget: number; edgeIndex?: string; type?: EdgeType; data?: any; label?: string; animation?: EdgeAnimation }[];
+    edges: { startNodeIndex: number; endNodeIndex: number; inputTarget: number; outputTarget: number; edgeIndex?: string; type?: EdgeType; data?: any; label?: string; animation?: EdgeAnimation; arrow?: boolean }[];
     edgeCss?: CSSStyleSheet;
     flowCss?: string;
     cssImports?: string[];
     nodeCss?: string;
     headerCss?: string;
     contentCss?: string;
+    inputCss?: string;
+    outputCss?: string;
     onNodeClick?: (node: NodeComponent) => void;
     onEdgeClick?: (edge: { startNodeIndex: number; endNodeIndex: number; inputTarget: number; outputTarget: number; edgeIndex?: string; data?: any }) => void;
     onConnect?: (params: ConnectParams) => void;
@@ -132,7 +136,7 @@ export class FlowChart extends HTMLElement {
         this.addEventListener('nodeDragStart', this.onNodeDragStart.bind(this));
         this.addEventListener('nodeDrag', this.onNodeDrag.bind(this));
         this.addEventListener('nodeDragEnd', this.onNodeDragEnd.bind(this));
-        this.initializeNodes(config.nodes, config.cssImports, config.nodeCss, config.headerCss, config.contentCss);
+        this.initializeNodes(config.nodes, config.cssImports, config.nodeCss, config.headerCss, config.contentCss, config.inputCss, config.outputCss);
         this.initializeEdges(config.edges);
         this.attachNodeClickListeners();
         this.attachEdgeClickListeners();
@@ -206,7 +210,7 @@ export class FlowChart extends HTMLElement {
         this.wrapper.addEventListener('touchend', this.onTouchEnd.bind(this), { passive: false });
     }
 
-    private initializeNodes(nodesConfig: NodeProps[], cssImports?: string[], nodeCss?: string, headerCss?: string, contentCss?: string) {
+    private initializeNodes(nodesConfig: NodeProps[], cssImports?: string[], nodeCss?: string, headerCss?: string, contentCss?: string, inputCss?: string, outputCss?: string) {
         cssImports?.forEach(cssImport => {
             const link = document.createElement('link');
             link.rel = 'stylesheet';
@@ -214,16 +218,18 @@ export class FlowChart extends HTMLElement {
             document.head.appendChild(link);
         });
         nodesConfig.forEach(nodeConfig => {
-            this.createNodeElement(nodeConfig, cssImports, nodeCss, headerCss, contentCss);
+            this.createNodeElement(nodeConfig, cssImports, nodeCss, headerCss, contentCss, inputCss, outputCss);
         });
     }
 
-    private createNodeElement(nodeConfig: NodeProps, cssImports?: string[], nodeCss?: string, headerCss?: string, contentCss?: string): NodeComponent {
+    private createNodeElement(nodeConfig: NodeProps, cssImports?: string[], nodeCss?: string, headerCss?: string, contentCss?: string, inputCss?: string, outputCss?: string): NodeComponent {
         nodeConfig.flowChart = this;
         nodeConfig.cssImports = cssImports;
         nodeConfig.nodeCss = nodeConfig.nodeCss ? nodeConfig.nodeCss : nodeCss;
         nodeConfig.headerCss = headerCss;
         nodeConfig.contentCss = contentCss;
+        nodeConfig.inputCss = nodeConfig.inputCss ? nodeConfig.inputCss : inputCss;
+        nodeConfig.outputCss = nodeConfig.outputCss ? nodeConfig.outputCss : outputCss;
         const node = new NodeComponent(nodeConfig);
         this.nodes.push(node);
         this.board?.appendChild(node);
@@ -278,7 +284,8 @@ export class FlowChart extends HTMLElement {
                 type: edgeConfig.type,
                 data: edgeConfig.data,
                 label: edgeConfig.label,
-                animation: edgeConfig.animation
+                animation: edgeConfig.animation,
+                arrow: edgeConfig.arrow
             })),
             flowchart: this
         };
@@ -621,7 +628,7 @@ export class FlowChart extends HTMLElement {
     }
 
     public addNode(nodeProps: NodeProps): NodeComponent {
-        const node = this.createNodeElement(nodeProps, nodeProps.cssImports, nodeProps.nodeCss, nodeProps.headerCss, nodeProps.contentCss);
+        const node = this.createNodeElement(nodeProps, nodeProps.cssImports, nodeProps.nodeCss, nodeProps.headerCss, nodeProps.contentCss, nodeProps.inputCss, nodeProps.outputCss);
         this.notifyNodesChange();
         return node;
     }
@@ -698,7 +705,8 @@ export class FlowChart extends HTMLElement {
             type: definition.type,
             data: definition.data,
             label: definition.label,
-            animation: definition.animation
+            animation: definition.animation,
+            arrow: definition.arrow
         };
         this.edgesComponent.addEdge(edge);
 

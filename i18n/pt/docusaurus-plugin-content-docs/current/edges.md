@@ -1,5 +1,7 @@
 # Arestas
 
+import LiveDemo from '@site/src/components/LiveDemo';
+
 Cada conexão liga dois nodes pelas posições na lista `nodes` (começando em 1):
 
 | Propriedade | Tipo | Descrição |
@@ -9,9 +11,10 @@ Cada conexão liga dois nodes pelas posições na lista `nodes` (começando em 1
 | `outputTarget` | `number` | qual porta de saída usar (1-based) |
 | `inputTarget` | `number` | qual porta de entrada usar (1-based) |
 | `edgeIndex` | `string` | identificador opcional (descontinuado — prefira o `id` na API imperativa) |
-| `type` | `EdgeType` | `bezier` (padrão), `straight` ou `smoothstep` |
+| `type` | `EdgeType` | `bezier` (padrão) ou `smoothstep` |
 | `label` | `string` | texto exibido no meio da aresta |
 | `data` | `any` | dados opcionais associados à aresta |
+| `arrow` | `boolean` | `true` (padrão): a edge termina com uma ponta de seta no port de destino; `false`: a edge é só a linha entre os ports |
 
 Além das conexões declaradas, o usuário pode criar arestas arrastando da porta de saída de um node até a porta de entrada de outro, e removê-las com clique duplo sobre a linha.
 
@@ -47,21 +50,39 @@ const config = {
   edges: [
     { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1,
       type: 'smoothstep', label: 'pedido' },
-    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1,
-      type: 'straight' },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
   ],
 };
 ```
 
-- `bezier`: curva com tangentes horizontais (padrão, estilo React Flow).
-- `straight`: linha reta.
-- `smoothstep`: escada com cantos arredondados (`borderRadius` padrão 5).
+- `bezier`: curva suave (padrão, estilo React Flow). As tangentes seguem a
+  orientação de cada port — nodes com `orientation: 'vertical'` conectam com
+  curvas perpendiculares, e arestas que convergem no mesmo input se encontram
+  limpo na porta.
+- `smoothstep`: escada com cantos arredondados (`borderRadius` padrão 5) — o
+  segmento final sempre corre ao longo do eixo do port de destino, então a
+  seta nunca aponta para o lado errado.
 - `label`: um `<text>` SVG no ponto médio da aresta — útil para contracts
   entre estágios (recipes de [batch](./recipes/batch-processing.md)).
 
+## Como as arestas se encaixam nos ports
+
+A ponta da seta cai exatamente sobre o port de destino e a linha termina na
+base da seta — a geometria é computada em espaço de fluxo, então vale em
+qualquer nível de zoom. Múltiplas arestas convergindo no mesmo port de
+entrada encontram-se no mesmo ponto, sem se cruzarem. Quando o target está à
+esquerda do source (ou acima, nos ports verticais), a aresta vira uma curva em
+loop e ainda entra pelo lado que o port faceia.
+
+Com `arrow: false` a aresta é só a linha entre os ports — sem ponta de seta. O par paralelo mostra as duas variantes lado a lado:
+
+<LiveDemo variant="edges" />
+
+<p className="vf-caption">A edge de cima é só a linha (arrow: false); a de baixo tem a ponta de seta (padrão).</p>
+
 ## Arestas animadas {#fluxo-de-dados-animado}
 
-Cada aresta pode carries an animation flow via the `animation` option:
+Cada aresta pode carregar uma animação de fluxo por meio da opção `animation`:
 
 | Valor | Visual |
 | --- | --- |
@@ -90,6 +111,9 @@ const config = {
 - Criar: arraste da porta de saída (círculo laranja) até a porta de entrada
   (trapézio cinza). Duplicatas e auto-conexões são recusadas;
   `validateConnection` da config também vale aqui.
+- Auto-attach: soltar o arrasto perto de uma porta de entrada (dentro de
+  30px no espaço de fluxo) conecta na mais próxima — vale também para
+  reconexões, então o ponteiro não precisa cair em cima do port.
 - Remover: clique duplo sobre a linha da aresta.
 - Reconectar: arraste a porta de saída de uma conexão existente até outra
   porta de entrada — ver [Interações](./interactions.md).

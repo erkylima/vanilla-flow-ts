@@ -23,6 +23,8 @@ export interface Edge {
     label?: string;
     /** 'ants': tracejado que marcha na direção da seta; 'packet': bolinhas percorrem o path */
     animation?: EdgeAnimation;
+    /** false: a edge é só a linha entre os ports — sem ponta de seta no target */
+    arrow?: boolean;
 }
 
 interface Packet {
@@ -37,6 +39,9 @@ interface EdgeExchange {
     element: SVGPathElement;
     elementContainer: SVGElement;
     labelElement?: SVGTextElement;
+    /** animação pedida na config — só liga quando o path tem geometria */
+    animation?: EdgeAnimation;
+    animationsStarted?: boolean;
 }
 
 export class EdgesComponent extends HTMLElement {
@@ -57,6 +62,9 @@ export class EdgesComponent extends HTMLElement {
     private readonly packets: Packet[] = [];
     private packetRaf: number | null = null;
     private static readonly PACKET_SPEED = 70; // px/s ao longo da aresta
+    /** raio do auto-attach em coords de fluxo: soltar o drag dentro dele
+        encerra a conexão no port de entrada mais próximo */
+    private static readonly ATTACH_RADIUS = 30;
     constructor(props: EdgeProps) {
         super();
         this.props = props;
@@ -70,6 +78,7 @@ export class EdgesComponent extends HTMLElement {
 
     connectedCallback() {
         this.updateAllEdges();
+        this.startAnimations();
     }
 
     createEdgeIndex(startNode: NodeComponent, outputIndex: number, endNode: NodeComponent, inputIndex: number): string {
@@ -105,7 +114,7 @@ export class EdgesComponent extends HTMLElement {
 
     private createMarkerMarkup(): string {
         return `
-        <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5"
+        <marker id="arrow" viewBox="0 0 10 10" refX="0" refY="5"
             markerWidth="${this.markerSize}"
             markerHeight="${this.markerSize}"
             fill="rgba(168, 168, 168, 0.8)"
@@ -115,10 +124,10 @@ export class EdgesComponent extends HTMLElement {
         `;
     }
 
-    createEdgeElementPath(): SVGPathElement {
+    createEdgeElementPath(arrow: boolean = true): SVGPathElement {
         const edge = document.createElementNS("http://www.w3.org/2000/svg", "path");
         edge.setAttribute("class", "edge");
-        edge.setAttribute("marker-end", "url(#arrow)");
+        if (arrow) edge.setAttribute("marker-end", "url(#arrow)");
         return edge;
     }
 
@@ -179,7 +188,7 @@ export class EdgesComponent extends HTMLElement {
             active.id = this.createEdgeIndex(active.startNode, active.outputTarget, active.endNode, active.inputTarget);
         }
 
-        const elementPath = this.createEdgeElementPath();
+        const elementPath = this.createEdgeElementPath(active.arrow ?? true);
         if (active.type) {
             elementPath.setAttribute('data-edge-type', active.type);
         }
@@ -209,11 +218,7 @@ export class EdgesComponent extends HTMLElement {
 
         this.edgeElements.push(exchange);
 
-        if (active.animation === 'packet') {
-            this.createPackets(exchange);
-        } else if (active.animation === 'ants') {
-            elementPath.classList.add('edge-ants');
-        }
+        exchange.animation = active.animation;
 
         edgeContainer.addEventListener('dblclick', () => {
             this.removeEdgeById(active.id!);
@@ -234,6 +239,7 @@ export class EdgesComponent extends HTMLElement {
         const exchange = this.createEdgeFor(active);
         this.props.actives.push(active);
         this.updateEdge(active, exchange);
+        this.startAnimations();
     }
 
     public removeEdgeById(id: string): boolean {
@@ -254,6 +260,19 @@ export class EdgesComponent extends HTMLElement {
             this.packetRaf = null;
         }
         return true;
+    }
+
+    // No constructor o chart ainda está fora do DOM e os paths não têm `d`:
+    // ligar a animação aí fazia os pacotes nascerem em (0,0) e o rAF escrever
+    // em cima da primeira rasterização do .board — o flicker do primeiro load.
+    private startAnimations(): void {
+        this.edgeElements.forEach((edgeElement) => {
+            if (!edgeElement.animation || edgeElement.animationsStarted) return;
+            if (!edgeElement.elementPath.getAttribute('d')) return;
+            edgeElement.animationsStarted = true;
+            if (edgeElement.animation === 'packet') this.createPackets(edgeElement);
+            else edgeElement.elementPath.classList.add('edge-ants');
+        });
     }
 
     private createPackets(exchange: EdgeExchange): void {
@@ -319,7 +338,6 @@ export class EdgesComponent extends HTMLElement {
         // node fora do DOM (ainda não medido): sem geometria possível
         if (!startOffset || !endOffset) return;
 
-        const scale = this.props.flowchart.scale;
         const startX = active.startNode.props.x + startOffset.x;
         const startY = active.startNode.props.y + startOffset.y;
         const endX = active.endNode.props.x + endOffset.x;
@@ -344,10 +362,30 @@ export class EdgesComponent extends HTMLElement {
         elementContainer.style.width = `${width + 2 * marginX}px`;
         elementContainer.style.height = `${height + 2 * marginY}px`;
 
-        const adjustedStart = { x: startX - Math.min(startX, endX) + marginX, y: startY - Math.min(startY, endY) + marginY };
-        const adjustedEnd = { x: endX - Math.min(startX, endX) + marginX - this.markerSize / scale, y: endY - Math.min(startY, endY) + marginY };
+        // o marker ancora na base (refX=0) e ocupa markerSize×stroke-width(2)
+        // unidades de fluxo: recuar o endpoint esse comprimento deixa a ponta da
+        // seta exatamente no port e a linha fora do interior dela. Sem arrow,
+        // o endpoint é o próprio port (sem recuo). O port de destino sempre é
+        // aproximado na direção que faceia (horizontal: da esquerda; vertical:
+        // de cima), qualquer que seja o tipo da edge — o caminho com o target
+        // à esquerda do source fecha em um S invertido. Constante em coords de
+        // fluxo — sem /scale, a geometria não depende do zoom
+        const markerPull = active.arrow === false ? 0 : this.markerSize * 2;
+        const type = active.type ?? 'bezier';
+        const endVertical = active.endNode.props.orientation === 'vertical';
+        const pullX = endVertical ? 0 : -markerPull;
+        const pullY = endVertical ? -markerPull : 0;
 
-        edgeElement.element.setAttribute('d', getEdgePath(active.type ?? 'bezier', adjustedStart, adjustedEnd));
+        const adjustedStart = { x: startX - Math.min(startX, endX) + marginX, y: startY - Math.min(startY, endY) + marginY };
+        const adjustedEnd = {
+            x: endX - Math.min(startX, endX) + marginX + pullX,
+            y: endY - Math.min(startY, endY) + marginY + pullY
+        };
+
+        edgeElement.element.setAttribute('d', getEdgePath(type, adjustedStart, adjustedEnd, {
+            sourceOrientation: active.startNode.props.orientation ?? 'horizontal',
+            targetOrientation: active.endNode.props.orientation ?? 'horizontal'
+        }));
 
         if (edgeElement.labelElement && active.label) {
             edgeElement.labelElement.setAttribute('x', String((adjustedStart.x + adjustedEnd.x) / 2));
@@ -363,8 +401,16 @@ export class EdgesComponent extends HTMLElement {
         const scale = this.props.flowchart.scale;
         const rect = this.gestureRect ?? this.getBoundingClientRect();
 
-        const endX = (clientX - rect.left) / scale;
-        const endY = (clientY - rect.top) / scale;
+        let endX = (clientX - rect.left) / scale;
+        let endY = (clientY - rect.top) / scale;
+
+        // auto-attach visual: perto de um port de entrada o endpoint do
+        // preview trava no port — o encaixe vira visível antes de soltar
+        const snap = this.findNearestPort(clientX, clientY);
+        if (snap) {
+            endX = snap.x;
+            endY = snap.y;
+        }
 
         const startX = this.startNewEdgeX;
         const startY = this.startNewEdgeY;
@@ -389,12 +435,18 @@ export class EdgesComponent extends HTMLElement {
         const adjustedEndX = endX - Math.min(startX, endX) + marginX;
         const adjustedEndY = endY - Math.min(startY, endY) + marginY;
 
-        this.newEdge.element.setAttribute('d', getEdgePath('straight', { x: adjustedStartX, y: adjustedStartY }, { x: adjustedEndX, y: adjustedEndY }));
+        this.newEdge.element.setAttribute('d', getEdgePath('bezier', { x: adjustedStartX, y: adjustedStartY }, { x: adjustedEndX, y: adjustedEndY }));
 
         this.newEdge.elementContainer.style.display = "block";
     }
 
     private onMouseUp(event: MouseEvent) {
+        // auto-attach: soltou perto de um port de entrada sem cair em cima —
+        // encerra a conexão no port mais próximo em vez de descartar o gesto
+        if (this.hasNewEdge) {
+            const snap = this.findNearestPort(event.clientX, event.clientY);
+            if (snap) this.endNewEdgeAtNode(snap.node, snap.index);
+        }
         if (this.reconnecting && this.hasNewEdge) {
             // soltou em espaço vazio: restaura a aresta original
             const idx = this.props.actives.indexOf(this.reconnecting);
@@ -411,6 +463,39 @@ export class EdgesComponent extends HTMLElement {
             this.currentStartNode = null;
             this.currentOutputIndex = -1;
         }
+    }
+
+    /**
+     * Port de entrada mais próximo do ponto (coords de tela), dentro do
+     * raio do auto-attach — retorna o port em coords de fluxo. O preview
+     * do drag trava nele e o mouseup encerra a conexão ali.
+     */
+    private findNearestPort(clientX: number, clientY: number): { node: NodeComponent; index: number; x: number; y: number } | null {
+        const rect = this.gestureRect ?? this.getBoundingClientRect();
+        const scale = this.props.flowchart.scale;
+        const x = (clientX - rect.left) / scale;
+        const y = (clientY - rect.top) / scale;
+
+        let nearest: { node: NodeComponent; index: number; x: number; y: number } | null = null;
+        let best = EdgesComponent.ATTACH_RADIUS;
+
+        const nodes = this.props.flowchart.getNodeElements() as NodeComponent[];
+        for (const node of nodes) {
+            // o próprio node de origem nunca é alvo do auto-attach
+            if (node === this.currentStartNode) continue;
+            for (let i = 0; i < node.props.inputs; i += 1) {
+                const offset = node.getHandleOffset('inputs', i);
+                if (!offset) continue;
+                const px = node.props.x + offset.x;
+                const py = node.props.y + offset.y;
+                const dist = Math.hypot(px - x, py - y);
+                if (dist < best) {
+                    best = dist;
+                    nearest = { node, index: i, x: px, y: py };
+                }
+            }
+        }
+        return nearest;
     }
 
     private setEdgeDisplay(exchange: EdgeExchange | undefined, display: string) {

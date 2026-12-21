@@ -29,7 +29,9 @@ chart.getViewport(); // { x, y, zoom }
 chart.deleteNode(3);
 ```
 
-Available edge types: `bezier` (default), `straight` and `smoothstep`.
+Available edge types: `bezier` (default) and `smoothstep`. Pass `arrow: false`
+to draw the edge as a plain line between the ports (no arrowhead) — see
+[Edges](./edges.md).
 
 ## Nodes: CRUD and side effects
 
@@ -61,6 +63,8 @@ const edge = chart.addEdge({
   type: 'smoothstep',
   label: 'products',
   data: { retry: true },
+  animation: 'ants',    // 'ants' | 'packet' — animated flow (see Edges)
+  arrow: false,         // plain line between the ports (no arrowhead)
 });
 ```
 

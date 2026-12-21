@@ -1,12 +1,16 @@
 import { addClickOutsideListener } from "../../util/builder";
 import { FlowChart } from "../FlowChart/index";
 
+export type NodeOrientation = 'horizontal' | 'vertical';
+
 export interface NodeProps {
     id: number;
     x: number;
     y: number;
     inputs: number;
     outputs: number;
+    /** 'horizontal' (default): ports nos lados; 'vertical': inputs no topo, outputs na base */
+    orientation?: NodeOrientation;
     header?: string;
     content?: string;
     flowChart?: FlowChart;
@@ -17,6 +21,12 @@ export interface NodeProps {
     nodeActiveCss?: string;
     headerCss?: string;
     contentCss?: string;
+    /** declarações CSS extras aplicadas dentro da barrinha do port de entrada */
+    inputCss?: string;
+    /** declarações CSS extras aplicadas dentro do port de saída (círculo) */
+    outputCss?: string;
+    /** substitui o render dos ports: retorna HTML (string) ou elemento pronto */
+    renderPort?: (kind: 'input' | 'output', index: number) => string | HTMLElement;
     data?: Record<string, any>; // Added to store node information
     width?: number;
     height?: number;
@@ -83,8 +93,18 @@ export class NodeComponent extends HTMLElement {
 
     populateInputPoints(length: number) {
         for (let i = 0; i < length; i++) {
-            const element = document.createElement("div");
-            element.className = 'input';
+            const custom = this.props.renderPort?.('input', i);
+            const element = custom instanceof HTMLElement ? custom : document.createElement("div");
+            if (!custom) {
+                element.className = 'input';
+            } else if (typeof custom === 'string') {
+                element.className = 'port-custom';
+                element.innerHTML = custom;
+            } else {
+                // o elemento customizado herda pointer-events: none de .inputs;
+                // religa para o clique que inicia/encerra uma conexão funcionar
+                element.style.pointerEvents = 'all';
+            }
 
             element.addEventListener("mouseup", (e) => {
                 e.preventDefault();
@@ -98,8 +118,16 @@ export class NodeComponent extends HTMLElement {
 
     populateOutputPoints(length: number) {
         for (let i = 0; i < length; i++) {
-            const element = document.createElement("div");
-            element.className = 'output';
+            const custom = this.props.renderPort?.('output', i);
+            const element = custom instanceof HTMLElement ? custom : document.createElement("div");
+            if (!custom) {
+                element.className = 'output';
+            } else if (typeof custom === 'string') {
+                element.className = 'port-custom';
+                element.innerHTML = custom;
+            } else {
+                element.style.pointerEvents = 'all';
+            }
 
             element.addEventListener("mousedown", (e) => {
                 e.stopPropagation();
@@ -126,16 +154,21 @@ export class NodeComponent extends HTMLElement {
             if (!this.isConnected) return null;
             const nodeRect = this.getBoundingClientRect();
             const scale = this.props.flowChart?.scale ?? 1;
-            const measure = (el: HTMLElement, centerX: boolean) => {
+            const vertical = this.props.orientation === 'vertical';
+            // âncora do input é a borda externa do port (esquerda no horizontal,
+            // topo no vertical); o output ancora sempre no centro do port
+            const measure = (el: HTMLElement, anchorInput: boolean) => {
                 const r = el.getBoundingClientRect();
+                const centerX = !anchorInput || vertical;
+                const anchorTop = anchorInput && vertical;
                 return {
                     x: (r.left + (centerX ? r.width / 2 : 0) - nodeRect.left) / scale,
-                    y: (r.top + r.height / 2 - nodeRect.top) / scale
+                    y: ((anchorTop ? r.top : r.top + r.height / 2) - nodeRect.top) / scale
                 };
             };
             this.handleOffsets = {
-                inputs: this.inputsElement.map(el => measure(el, false)),
-                outputs: this.outputsElement.map(el => measure(el, true))
+                inputs: this.inputsElement.map(el => measure(el, true)),
+                outputs: this.outputsElement.map(el => measure(el, false))
             };
         }
         const list = this.handleOffsets[kind];
@@ -146,6 +179,14 @@ export class NodeComponent extends HTMLElement {
         const imports = this.props.cssImports
         ? this.props.cssImports.map(cssImport => `@import url('${cssImport}');`).join('\n')
         : '';
+        // vertical: ports lado a lado (row), inputs ancorados no topo e outputs na base
+        const vertical = this.props.orientation === 'vertical';
+        const inputPlacement = vertical
+            ? 'left: 50%; top: calc(12px * -0.1); flex-direction: row;'
+            : 'left: calc(12px * -0.1); top: 50%; flex-direction: column;';
+        const outputPlacement = vertical
+            ? 'left: 50%; bottom: calc(12px * -1.5); flex-direction: row;'
+            : 'right: calc(12px * -1.5); top: 50%; flex-direction: column;';
         this.shadow.innerHTML = `
             <style>               
                 ${imports}
@@ -163,7 +204,11 @@ export class NodeComponent extends HTMLElement {
                     user-select: none;
                     z-index: 1;
                     text-align: center;
-                    padding: 0px;
+                    /* o padding afasta o header/content das barras de port,
+                       que cruzam a borda do node; border-box mantém o
+                       width nominal de 100px */
+                    padding: 6px 10px;
+                    box-sizing: border-box;
                     width: 100px;
                     height: auto;
                     transition: border ease 0.2s, box-shadow ease 0.2s;
@@ -207,29 +252,28 @@ export class NodeComponent extends HTMLElement {
                     pointer-events: none;
                     cursor: initial;
                     position: absolute;
-                    left: calc(12px * -0.1);
                     display: flex;
-                    flex-direction: column;
-                    top: 50%;
                     transform: translate(-50%,-50%);
+                    ${inputPlacement}
                 }
                 .input {
                     pointer-events: all;
                     cursor: initial;
                     background-color: #9c9c9c;
-                    width: 6px;
-                    height: 12px;
-                    margin: 6px 0px;
+                    /* a barrinha acompanha a borda do node: em pé (6×12) nos
+                       nodes horizontais (ports nos lados) e deitada (12×6)
+                       nos verticais (ports no topo/base) */
+                    ${vertical ? 'width: 12px; height: 6px;' : 'width: 6px; height: 12px;'}
+                    margin: ${vertical ? '0px 6px' : '6px 0px'};
                     box-shadow: 1px 1px 11px -6px rgba(0, 0, 0, 0.75);
+                    ${this.props.inputCss || ''}
                 }
                 .outputs {
                     pointer-events: none;
                     position: absolute;
-                    right: calc(12px * -1.5);
                     display: flex;
-                    flex-direction: column;
-                    top: 50%;
                     transform: translate(-50%,-50%);
+                    ${outputPlacement}
                 }
                 .output {
                     pointer-events: all;
@@ -237,8 +281,20 @@ export class NodeComponent extends HTMLElement {
                     width: 12px;
                     height: 12px;
                     border-radius: 100%;
-                    margin: 5px 0px;
+                    margin: ${vertical ? '0px 5px' : '5px 0px'};
                     box-shadow: 1px 1px 11px -6px rgba(0, 0, 0, 0.75);
+                    ${this.props.outputCss || ''}
+                }
+                .port-custom {
+                    pointer-events: all;
+                    cursor: initial;
+                    /* o wrapper encolhe no conteúdo e o centraliza: sem isso
+                       a linha-box do inline infla a altura e o anchor da edge
+                       cai fora do ícone */
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    line-height: 0;
                 }
                 .header {
                     font-weight: bold;

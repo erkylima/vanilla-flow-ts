@@ -51,6 +51,22 @@ const chart = new FlowChart(config);
 document.body.appendChild(chart); // that's it — one <flow-chart> in the DOM
 ```
 
+## What you can build
+
+- **Nodes** with headers, HTML content, icons and per-node styling (`nodeCss`,
+  `headerCss`, `contentCss`) — or theme the whole diagram through `--vf-*`
+  CSS variables.
+- **Ports** placed horizontally (default) or vertically (`orientation`),
+  restyled with CSS (`inputCss`/`outputCss`) or fully replaced with icons and
+  images (`renderPort`).
+- **Edges** as bezier curves or smooth steps, with labels, animated flow
+  (`animation: 'ants' | 'packet'`) or plain lines without arrowheads
+  (`arrow: false`). Releasing a connection drag near a port snaps to the
+  nearest one (auto-attach).
+- **Visual components** — MiniMap, zoom Controls, info Panels and a node
+  Toolbar — plus selection, marquee, keyboard editing, touch support and a
+  programmatic API (`addNode`, `addEdge`, `fitView`, …).
+
 ## Components
 
 `FlowChart` (main), `NodeComponent`, `EdgesComponent`, `FlowBackground`, `FlowMiniMap`,

@@ -15,6 +15,8 @@ Everything the `FlowChart` accepts lives in the configuration object:
 | `nodeCss` | `string` | no | CSS applied to all nodes |
 | `headerCss` | `string` | no | CSS of each node's header |
 | `contentCss` | `string` | no | CSS of each node's body |
+| `inputCss` | `string` | no | CSS inside all input port bars — a node's own `inputCss` takes precedence |
+| `outputCss` | `string` | no | CSS inside all output ports — a node's own `outputCss` takes precedence |
 | `flowCss` | `string` | no | CSS of the diagram area (background) |
 | `edgeCss` | `CSSStyleSheet` | no | CSS of the edges |
 | `cssImports` | `string[]` | no | external CSS imported along (icons, fonts) |
