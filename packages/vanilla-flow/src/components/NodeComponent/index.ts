@@ -288,6 +288,13 @@ export class NodeComponent extends HTMLElement {
                 .port-custom {
                     pointer-events: all;
                     cursor: initial;
+                    /* o wrapper encolhe no conteúdo e o centraliza: sem isso
+                       a linha-box do inline infla a altura e o anchor da edge
+                       cai fora do ícone */
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    line-height: 0;
                 }
                 .header {
                     font-weight: bold;
