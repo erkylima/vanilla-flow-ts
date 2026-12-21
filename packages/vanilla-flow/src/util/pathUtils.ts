@@ -17,7 +17,7 @@ export function getStraightPath(source: XYPosition, target: XYPosition): string 
 }
 
 /**
- * Curva bézier com tangentes horizontais (estilo React Flow).
+ * Curva bézier com tangentes horizontais.
  */
 export function getBezierPath(source: XYPosition, target: XYPosition): string {
     const centerX = (source.x + target.x) / 2;
