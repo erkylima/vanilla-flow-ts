@@ -44,7 +44,7 @@ describe('API imperativa — nodes', () => {
         chart.updateNode(1, { x: 500, y: 600 });
         const node = chart.getNode(1)!;
         expect(node.props.x).toBe(500);
-        expect(node.style.left).toBe('500px');
+        expect(node.style.transform).toBe('translate(500px, 600px)');
     });
 
     it('updateNode com id inexistente retorna false', () => {

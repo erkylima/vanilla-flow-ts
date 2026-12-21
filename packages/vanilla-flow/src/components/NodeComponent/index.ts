@@ -111,8 +111,9 @@ export class NodeComponent extends HTMLElement {
     }
 
     setPosition(x: number, y: number) {
-        this.style.left = x + 'px';
-        this.style.top = y + 'px';
+        // transform em vez de left/top: o movimento vira trabalho do compositor
+        // (GPU), não de layout — pan/zoom nem toca nos nodes
+        this.style.transform = `translate(${x}px, ${y}px)`;
     }
 
     private render() {
@@ -126,6 +127,8 @@ export class NodeComponent extends HTMLElement {
                     display: flex;
                     flex-direction: column;
                     position: absolute;
+                    left: 0;
+                    top: 0;
                     cursor: grab;
                     background-color: white;
                     border: 1px solid #e6d4be;

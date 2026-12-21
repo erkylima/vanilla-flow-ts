@@ -18,11 +18,12 @@ describe('NodeComponent', () => {
         expect(shadow.querySelector('.content')!.textContent).toBe('Pedidos');
     });
 
-    it('define a posição via setPosition', () => {
+    it('define a posição via setPosition (transform, não layout)', () => {
         const node = new NodeComponent({ id: 1, x: 0, y: 0, inputs: 0, outputs: 0 });
         node.setPosition(120, 80);
-        expect(node.style.left).toBe('120px');
-        expect(node.style.top).toBe('80px');
+        expect(node.style.transform).toBe('translate(120px, 80px)');
+        expect(node.style.left).toBe('');
+        expect(node.style.top).toBe('');
     });
 
     it('armazena e recupera dados do nó', () => {

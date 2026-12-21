@@ -498,7 +498,7 @@ export class FlowChart extends HTMLElement {
         }
         this.wrapper.style.backgroundPositionX = this.translateX + "px";
         this.wrapper.style.backgroundPositionY = this.translateY + "px";
-        this.nodes.forEach(node => { node.setPosition(node.props.x, node.props.y); });
+        // nodes/edges não são tocados: o transform do .board já move a cena inteira
         this.dispatchEvent(new CustomEvent('viewportChange', { bubbles: true, composed: true }));
     }
 
