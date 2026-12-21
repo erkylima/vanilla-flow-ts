@@ -13,10 +13,9 @@ configuração serve para qualquer arquitetura que você queira documentar.
 
 ## O diagrama ao vivo
 
-Pacotes animados percorrem cada conexão (`animate: true` em cada aresta).
-A animação é ilustrativa; o payload vive no `data`
-de cada node: `user`, `trace_id` e `token` trafegam pela cadeia, enquanto os
-demais campos pertencem ao próprio serviço. O card do canto superior direito
+O payload vive no `data` de cada node: `user`, `trace_id` e `token` são
+herdados ao longo da cadeia pelo código do exemplo, enquanto os demais campos
+pertencem ao próprio serviço. O card do canto superior direito
 percorre os dados efetivos dos serviços, e o clique duplo abre uma sidebar
 editável dos dados (padrão em [Callbacks e dados](../callbacks.md)):
 
@@ -24,7 +23,7 @@ import LiveDemo from '@site/src/components/LiveDemo';
 
 <LiveDemo variant="aws" />
 
-<p className="vf-caption">Pacotes animados fluem entre os serviços; o painel e a sidebar do clique duplo mostram os dados efetivos de cada node.</p>
+<p className="vf-caption">O painel e a sidebar do clique duplo mostram os dados efetivos de cada node.</p>
 
 ## A configuração completa
 
@@ -71,10 +70,10 @@ const nodes = [
 ];
 
 const edges = [
-  { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, animate: true },
-  { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1, animate: true },
-  { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1, animate: true },
-  { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1, animate: true },
+  { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
+  { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
+  { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
+  { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1 },
 ];
 
 const config: FlowChartConfig = {
@@ -101,7 +100,7 @@ host.appendChild(chart);
 
 Continue após a configuração acima. A sidebar abaixo usa estilos inline para
 facilitar o reúso; o demo estiliza os mesmos controles no CSS do site. O
-painel avança a cada 3,2 segundos, independentemente da posição dos pacotes.
+painel avança a cada 3,2 segundos.
 
 ```ts
 const chain = chart.getNodes();
@@ -239,10 +238,6 @@ Como no demo, os inputs são textuais e os valores salvos tornam-se strings.
   trafegam. Outros campos ficam no node, enquanto overrides de chaves que
   trafegam afetam os nodes seguintes. `syncData()` recalcula os dados
   efetivos usando `setData()`.
-- **Fluxo animado**: `animate: true` mostra pacotes em cada conexão, mas não
-  transmite o `data`. A cor do pacote segue o tema (`--vf-packet`, senão
-  `--vf-accent`) — ver [Arestas](../edges.md#fluxo-de-dados-animado).
-
 ## Reúso
 
 Para adaptar a outro domínio (Kubernetes, GCP, filas internas):

@@ -13,10 +13,9 @@ serves any architecture you want to document.
 
 ## The live diagram
 
-Packets animate along every connection (`animate: true` on each edge).
-This animation is illustrative; the payload itself lives
-in each node's `data`: `user`, `trace_id` and `token` follow the chain, while
-other fields remain local to their service. The top-right panel cycles through
+Each node has its own `data`: `user`, `trace_id` and `token` are inherited
+along the chain by the example's code, while other fields remain local to their
+service. The top-right panel cycles through
 the effective data for each service, and a double click on a node opens an
 editable data sidebar
 (see [Callbacks and data](../callbacks.md) for the pattern):
@@ -25,7 +24,7 @@ import LiveDemo from '@site/src/components/LiveDemo';
 
 <LiveDemo variant="aws" />
 
-<p className="vf-caption">Animated packets flow between services; the panel and double-click sidebar show each node's effective data.</p>
+<p className="vf-caption">The panel and double-click sidebar show each node's effective data.</p>
 
 ## The full configuration
 
@@ -72,10 +71,10 @@ const nodes = [
 ];
 
 const edges = [
-  { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, animate: true },
-  { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1, animate: true },
-  { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1, animate: true },
-  { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1, animate: true },
+  { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
+  { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
+  { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
+  { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1 },
 ];
 
 const config: FlowChartConfig = {
@@ -102,7 +101,7 @@ host.appendChild(chart);
 
 Continue after the configuration above. The sidebar below uses inline styles
 for portability; the live demo styles the same controls in the site's CSS.
-The panel advances on a 3.2-second timer, independently of packet position.
+The panel advances on a 3.2-second timer.
 
 ```ts
 const chain = chart.getNodes();
@@ -238,11 +237,6 @@ Inputs are text fields, so saved values become strings, as in the demo.
 - **Selective inherited `data`**: only the keys in `flowingKeys` propagate.
   Other fields remain local, while overrides to flowing keys affect later
   nodes. `syncData()` recalculates the effective data using `setData()`.
-- **Animated flow**: `animate: true` displays packets along each connection;
-  it does not transmit `data`. The packet color follows the theme
-  (`--vf-packet`, else `--vf-accent`) — see
-  [Edges](../edges.md#animated-data-flow).
-
 ## Reuse
 
 To adapt to another domain (Kubernetes, GCP, internal queues):

@@ -119,10 +119,10 @@ const awsConfig: FlowChartConfig = {
     { id: 5, x: 950, y: 200, inputs: 1, outputs: 0, content: awsIcon('aws-dynamodb-icon.png', 'Amazon DynamoDB'), data: nodeOwnData[4] },
   ],
   edges: [
-    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, animate: true },
-    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1, animate: true },
-    { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1, animate: true },
-    { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1, animate: true },
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1 },
   ],
   nodeCss: AWS_NODE_CSS,
   headerCss: AWS_HEADER_CSS,
@@ -323,10 +323,7 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
       }
 
       if (variant === 'aws') {
-        // Card do canto superior direito: exibe o dado trafegando pela
-        // cadeia — a cada hop o payload que chega ao serviço. 3,2 s ≈ o
-        // tempo que um pacote animado leva para cruzar uma aresta (~200 px
-        // a 70 px/s), então o card "chega" junto com o ponto.
+        // Card do canto superior direito percorre os dados de cada serviço.
         const panels = new FlowPanels();
         panels.setAttribute('position', 'top-right');
         chart.wrapper.appendChild(panels);
