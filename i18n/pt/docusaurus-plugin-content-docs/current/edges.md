@@ -59,10 +59,31 @@ const config = {
 - `label`: um `<text>` SVG no ponto médio da aresta — útil para contracts
   entre estágios (recipes de [batch](./recipes/batch-processing.md)).
 
-## Animação removida {#fluxo-de-dados-animado}
+## Arestas animadas {#fluxo-de-dados-animado}
 
-A animação de pacotes e a opção `animate` foram removidas. Ao atualizar, remova
-`animate` das configurações de arestas e das chamadas a `addEdge`.
+Cada aresta pode carries an animation flow via the `animation` option:
+
+| Valor | Visual |
+| --- | --- |
+| `'ants'` | a linha vira um tracejado e os "dentes" marcham na direção da seta |
+| `'packet'` | bolinhas percorrem a aresta do emissor ao receptor |
+
+```ts
+const config = {
+  nodes: [/* ... */],
+  edges: [
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, animation: 'ants' },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1, animation: 'packet' },
+  ],
+};
+```
+
+- `'ants'` é puro CSS (o tracejado marcha) — nenhum JS por frame.
+- `'packet'` move as bolinhas pela geometria do path (`getPointAtLength`); a cor
+  da bolinha segue `--vf-packet`, com fallback para `--vf-accent`.
+- Ambas as animações desligam sob `prefers-reduced-motion: reduce`.
+- A API imperativa aceita a mesma opção: `addEdge({ ..., animation })`.
+- A antiga opção booleana `animate` não é mais lida — use `animation`.
 
 ## Criação e remoção pelo usuário
 
