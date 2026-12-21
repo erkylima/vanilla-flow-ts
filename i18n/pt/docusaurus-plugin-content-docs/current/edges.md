@@ -53,11 +53,23 @@ const config = {
 };
 ```
 
-- `bezier`: curva com tangentes horizontais (padrão, estilo React Flow).
+- `bezier`: curva suave (padrão, estilo React Flow). As tangentes seguem a
+  orientação de cada port — nodes com `orientation: 'vertical'` conectam com
+  curvas perpendiculares, e arestas que convergem no mesmo input se encontram
+  limpo na porta.
 - `straight`: linha reta.
-- `smoothstep`: escada com cantos arredondados (`borderRadius` padrão 5).
+- `smoothstep`: escada com cantos arredondados (`borderRadius` padrão 5) — o
+  segmento final sempre corre ao longo do eixo do port de destino, então a
+  seta nunca aponta para o lado errado.
 - `label`: um `<text>` SVG no ponto médio da aresta — útil para contracts
   entre estágios (recipes de [batch](./recipes/batch-processing.md)).
+
+## Como as arestas se encaixam nos ports
+
+A ponta da seta cai exatamente sobre o port de destino e a linha termina na
+base da seta — a geometria é computada em espaço de fluxo, então vale em
+qualquer nível de zoom. Múltiplas arestas convergindo no mesmo port de
+entrada encontram-se no mesmo ponto, sem se cruzarem.
 
 ## Arestas animadas {#fluxo-de-dados-animado}
 

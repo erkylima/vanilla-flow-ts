@@ -1,7 +1,7 @@
 ---
 title: Nodes
 sidebar_position: 4
-description: Every field of a node — header, content with HTML, per-node CSS, data and icon styling
+description: Every field of a node — header, content with HTML, per-node CSS, data, icon styling and port orientation
 ---
 
 # Nodes
@@ -14,6 +14,7 @@ Each item of the `nodes` list is a `NodeProps`:
 | `x`, `y` | `number` | yes | position on the diagram (px, flow space) |
 | `inputs` | `number` | yes | amount of input ports |
 | `outputs` | `number` | yes | amount of output ports |
+| `orientation` | `'horizontal'` \| `'vertical'` | no | port placement: `horizontal` (default) puts inputs on the left and outputs on the right; `vertical` puts inputs on top and outputs on the bottom |
 | `header` | `string` | no | node header text |
 | `content` | `string` | no | node body — **accepts HTML** |
 | `width`, `height` | `number` | no | fixed dimensions in px (default: 100 wide) |
@@ -92,6 +93,32 @@ The diagram's `nodeCss` applies to all; the node's overrides it. The same goes
 for `headerCss` and `contentCss` (global config vs. the node's
 `headerCss`/`contentCss`). Extra states: `nodeHoverCss` (mouse over) and
 `nodeActiveCss` (node in the active state, toggled by double click).
+
+## Port orientation
+
+The optional `orientation` field controls where the ports sit on the node:
+
+- `'horizontal'` (default): inputs on the left and outputs on the right —
+  stacked along the side.
+- `'vertical'`: inputs on top and outputs on the bottom — side by side.
+
+Edges follow the port orientation automatically: bezier curves connect to
+vertical ports perpendicularly, and smoothstep edges finish along the port's
+axis — see [Edges](./edges.md).
+
+```ts
+const config = {
+  nodes: [
+    { id: 1, x: 100, y: 200, inputs: 1, outputs: 2, header: 'Pipeline', content: 'Step Functions' },
+    { id: 2, x: 400, y: 200, inputs: 2, outputs: 1, header: 'Worker', content: 'Lambda',
+      orientation: 'vertical' },
+  ],
+  edges: [
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 2, inputTarget: 2 },
+  ],
+};
+```
 
 ## Data per node
 

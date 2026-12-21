@@ -8,6 +8,7 @@ Cada item da lista `nodes` é um `NodeProps`:
 | `x`, `y` | `number` | sim | posição no diagrama (px, espaço do flow) |
 | `inputs` | `number` | sim | quantidade de portas de entrada |
 | `outputs` | `number` | sim | quantidade de portas de saída |
+| `orientation` | `'horizontal'` \| `'vertical'` | não | posicionamento dos ports: `horizontal` (padrão) coloca inputs à esquerda e outputs à direita; `vertical` coloca inputs no topo e outputs na base |
 | `header` | `string` | não | texto do cabeçalho do node |
 | `content` | `string` | não | corpo do node — **aceita HTML** |
 | `width`, `height` | `number` | não | dimensões fixas em px (padrão: 100 de largura) |
@@ -85,6 +86,32 @@ O `nodeCss` do diagrama vale para todos; o do node sobrepõe. O mesmo vale
 para `headerCss` e `contentCss` (config geral vs. `headerCss`/`contentCss`
 do node). Estados extras: `nodeHoverCss` (mouse em cima) e `nodeActiveCss`
 (node em estado ativo, toggle por clique duplo).
+
+## Orientação dos ports
+
+O campo opcional `orientation` controla onde os ports ficam no node:
+
+- `'horizontal'` (padrão): inputs à esquerda e outputs à direita — empilhados
+  ao longo do lado.
+- `'vertical'`: inputs no topo e outputs na base — lado a lado.
+
+As arestas seguem a orientação dos ports automaticamente: curvas bezier
+conectam aos ports verticais perpendicularmente, e arestas smoothstep
+terminam ao longo do eixo do port — ver [Arestas](./edges.md).
+
+```ts
+const config = {
+  nodes: [
+    { id: 1, x: 100, y: 200, inputs: 1, outputs: 2, header: 'Pipeline', content: 'Step Functions' },
+    { id: 2, x: 400, y: 200, inputs: 2, outputs: 1, header: 'Worker', content: 'Lambda',
+      orientation: 'vertical' },
+  ],
+  edges: [
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1 },
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 2, inputTarget: 2 },
+  ],
+};
+```
 
 ## Dados por node
 

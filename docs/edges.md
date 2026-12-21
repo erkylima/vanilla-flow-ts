@@ -62,11 +62,23 @@ const config = {
 };
 ```
 
-- `bezier`: curve with horizontal tangents (default, React Flow style).
+- `bezier`: smooth curve (default, React Flow style). The tangents follow the
+  orientation of each port — nodes with `orientation: 'vertical'` get
+  perpendicular connections, and edges converging on the same input meet
+  cleanly at the port.
 - `straight`: straight line.
-- `smoothstep`: staircase with rounded corners (`borderRadius` default 5).
+- `smoothstep`: staircase with rounded corners (`borderRadius` default 5) —
+  the final segment always runs along the target port's axis, so the arrow
+  never points the wrong way.
 - `label`: an SVG `<text>` at the edge's midpoint — useful for contracts
   between stages (the [batch](./recipes/batch-processing.md) recipe).
+
+## How edges attach to ports
+
+The arrowhead tip lands exactly on the target port and the line stops at the
+arrow's base — the geometry is computed in flow space, so it holds at every
+zoom level. Multiple edges converging on the same input port meet at the same
+point without crossing each other.
 
 ## Animated edges {#animated-data-flow}
 
