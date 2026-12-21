@@ -11,7 +11,7 @@ pids
 logs
 results
 tmp
-
+*.mcp.json
 # Build
 dist/
 /build
