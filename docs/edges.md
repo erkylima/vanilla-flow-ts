@@ -6,6 +6,8 @@ description: Connections between nodes — multiple ports, edge types, labels an
 
 # Edges
 
+import LiveDemo from '@site/src/components/LiveDemo';
+
 Each connection links two nodes by their positions in the `nodes` list
 (starting at 1):
 
@@ -81,6 +83,12 @@ point without crossing each other. When the target sits to the left of the
 source (or above it for vertical ports), the edge draws as a loop curve so it
 still enters the port from the side the port faces.
 
+With `arrow: false` the edge is just the line between the ports — no arrowhead. The parallel pair shows both variants side by side:
+
+<LiveDemo variant="edges" />
+
+<p className="vf-caption">The top edge is a plain line (arrow: false); the bottom one carries the arrowhead (default).</p>
+
 ## Animated edges {#animated-data-flow}
 
 Each edge can carry a flow animation through the `animation` option:
@@ -112,6 +120,9 @@ const config = {
 - Create: drag from the output port (orange circle) to the input port (grey
   trapezoid). Duplicates and self-connections are rejected; the config's
   `validateConnection` applies here too.
+- Auto-attach: releasing the drag near an input port (within 30px in flow
+  space) connects to the nearest one — this also applies when reconnecting,
+  so the pointer does not need to land exactly on the port.
 - Remove: double-click on the edge line.
 - Reconnect: drag an existing connection's output port to another input port
   — see [Interactions](./interactions.md).

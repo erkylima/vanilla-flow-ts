@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { translate } from '@docusaurus/Translate';
 import type { FlowChartConfig, NodeComponent } from 'vanilla-flow';
 
-export type LiveDemoVariant = 'tema' | 'componentes' | 'aws' | 'batch' | 'microfrontends' | 'streaming' | 'cicd';
+export type LiveDemoVariant = 'tema' | 'componentes' | 'aws' | 'batch' | 'microfrontends' | 'streaming' | 'cicd' | 'ports' | 'deploy' | 'edges';
 
 // As cores dos demos vêm de variáveis CSS definidas em src/css/custom.css
 // (:root e [data-theme='dark']), então os diagramas acompanham o tema do
@@ -231,6 +231,78 @@ const cicdConfig: FlowChartConfig = {
   theme: STAGE_THEME,
 };
 
+// Ícones do demo de ports — SVG inline (sem dependência externa): o
+// renderPort devolve esta string HTML e a lib mede o elemento para ancorar
+// as edges. Input aponta para dentro, output para fora.
+const svgPort = (kind: 'input' | 'output') => {
+  const stroke = kind === 'input' ? 'var(--vf-demo-ink)' : 'var(--vf-demo-accent)';
+  const d = kind === 'input' ? 'M16 9H5M5 9l5-5M5 9l5 5' : 'M2 9h12M14 9l-5-5M14 9l-5 5';
+  return `<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="${d}" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+};
+
+// Demo dos ports customizados — renderPort troca os ports por ícones,
+// inputCss/outputCss coloram os ports padrão e uma edge com arrow: false
+// vira só a linha entre os ports. O node do meio é vertical: os ports
+// ficam no topo/base e a barrinha de input acompanha a borda do node.
+const portsConfig: FlowChartConfig = {
+  nodes: [
+    { id: 1, x: 40, y: 150, inputs: 0, outputs: 2, header: 'Producer', content: 'Emits events', nodeCss: STAGE_NODE_CSS('source'), renderPort: svgPort },
+    { id: 2, x: 320, y: 60, inputs: 2, outputs: 1, header: 'Worker', content: 'Processes', orientation: 'vertical', nodeCss: STAGE_NODE_CSS('core'), inputCss: 'background-color: var(--vf-demo-accent);', outputCss: 'background-color: var(--vf-demo-role-sink); width: 16px; height: 16px;' },
+    { id: 3, x: 600, y: 150, inputs: 1, outputs: 0, header: 'Store', content: 'Persists', nodeCss: STAGE_NODE_CSS('sink'), renderPort: (kind) => svgPort(kind) },
+  ],
+  edges: [
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, arrow: false },
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 2, inputTarget: 2 },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1, arrow: false },
+  ],
+  background: 'grid',
+  headerCss: AWS_HEADER_CSS,
+  contentCss: STAGE_CONTENT_CSS,
+  theme: CHART_THEME,
+};
+
+// Pipeline de deployment 100% vertical — o workflow desce de cima para
+// baixo: cada node emite para o de baixo e os ports seguem a orientação
+// vertical (inputs no topo, outputs na base).
+const deployConfig: FlowChartConfig = {
+  nodes: [
+    { id: 1, x: 220, y: 20, inputs: 0, outputs: 1, header: 'Commit', content: 'git push', orientation: 'vertical', nodeCss: STAGE_NODE_CSS('source') },
+    { id: 2, x: 220, y: 200, inputs: 1, outputs: 1, header: 'Build', content: 'Docker image', orientation: 'vertical', nodeCss: STAGE_NODE_CSS('core') },
+    { id: 3, x: 220, y: 380, inputs: 1, outputs: 1, header: 'Test', content: 'fast + integration', orientation: 'vertical', nodeCss: STAGE_NODE_CSS('core') },
+    { id: 4, x: 220, y: 560, inputs: 1, outputs: 1, header: 'Staging', content: 'canary deploy', orientation: 'vertical', nodeCss: STAGE_NODE_CSS('core') },
+    { id: 5, x: 220, y: 740, inputs: 1, outputs: 0, header: 'Production', content: 'blue/green', orientation: 'vertical', nodeCss: STAGE_NODE_CSS('sink') },
+  ],
+  edges: [
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, animation: 'ants' },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1, animation: 'ants' },
+    { startNodeIndex: 3, endNodeIndex: 4, outputTarget: 1, inputTarget: 1, animation: 'ants' },
+    { startNodeIndex: 4, endNodeIndex: 5, outputTarget: 1, inputTarget: 1, animation: 'ants' },
+  ],
+  background: { type: 'grid' },
+  headerCss: STAGE_HEADER_CSS,
+  contentCss: STAGE_CONTENT_CSS,
+  theme: STAGE_THEME,
+};
+
+// Demo de edges — ports padrão e o par paralelo que mostra o contraste:
+// uma edge com seta (padrão) e uma edge que é só a linha (arrow: false).
+const edgesDemoConfig: FlowChartConfig = {
+  nodes: [
+    { id: 1, x: 40, y: 150, inputs: 0, outputs: 2, header: 'Producer', content: 'Two streams', nodeCss: STAGE_NODE_CSS('source') },
+    { id: 2, x: 320, y: 120, inputs: 2, outputs: 1, header: 'Worker', content: 'Merges both', nodeCss: STAGE_NODE_CSS('core') },
+    { id: 3, x: 600, y: 150, inputs: 1, outputs: 0, header: 'Store', content: 'Persists', nodeCss: STAGE_NODE_CSS('sink') },
+  ],
+  edges: [
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 1, inputTarget: 1, arrow: false },
+    { startNodeIndex: 1, endNodeIndex: 2, outputTarget: 2, inputTarget: 2 },
+    { startNodeIndex: 2, endNodeIndex: 3, outputTarget: 1, inputTarget: 1 },
+  ],
+  background: 'grid',
+  headerCss: AWS_HEADER_CSS,
+  contentCss: STAGE_CONTENT_CSS,
+  theme: CHART_THEME,
+};
+
 const configs: Record<LiveDemoVariant, FlowChartConfig> = {
   tema: temaConfig,
   componentes: componentesConfig,
@@ -239,6 +311,9 @@ const configs: Record<LiveDemoVariant, FlowChartConfig> = {
   microfrontends: microfrontendsConfig,
   streaming: streamingConfig,
   cicd: cicdConfig,
+  ports: portsConfig,
+  deploy: deployConfig,
+  edges: edgesDemoConfig,
 };
 
 export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
@@ -264,7 +339,7 @@ export default function LiveDemo({ variant }: { variant: LiveDemoVariant }) {
 
       // Os recipes novos ocupam mais largura que o container da doc — o
       // fitView depois do primeiro frame já mostra o diagrama inteiro.
-      if (variant === 'tema' || variant === 'streaming' || variant === 'cicd') {
+      if (variant === 'tema' || variant === 'streaming' || variant === 'cicd' || variant === 'ports' || variant === 'deploy' || variant === 'edges') {
         fitFrame = requestAnimationFrame(() => chart.fitView(variant === 'tema' ? { padding: 48, maxZoom: 1 } : undefined));
       }
 

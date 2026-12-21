@@ -6,6 +6,8 @@ description: Every field of a node — header, content with HTML, per-node CSS, 
 
 # Nodes
 
+import LiveDemo from '@site/src/components/LiveDemo';
+
 Each item of the `nodes` list is a `NodeProps`:
 
 | Property | Type | Required | Description |
@@ -124,6 +126,10 @@ const config = {
 };
 ```
 
+<LiveDemo variant="deploy" />
+
+<p className="vf-caption">A fully vertical deployment pipeline: ports sit on the top and bottom edges and the flow runs top-down.</p>
+
 ## Custom ports
 
 `renderPort` replaces the ports' look — icons, images, any HTML:
@@ -143,6 +149,10 @@ The returned content becomes the port itself: it is measured to anchor edges
 and stays clickable to start/end connection drags. A string becomes the
 port's HTML; an `HTMLElement` is used as-is (pointer-events re-enabled). For
 fine-tuning without replacing the element, use `inputCss`/`outputCss`.
+
+<LiveDemo variant="ports" />
+
+<p className="vf-caption">Icon ports via renderPort, tinted default ports via inputCss/outputCss, and edges that end as plain lines with arrow: false.</p>
 
 ## Data per node
 

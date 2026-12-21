@@ -1,5 +1,7 @@
 # Nodes
 
+import LiveDemo from '@site/src/components/LiveDemo';
+
 Cada item da lista `nodes` é um `NodeProps`:
 
 | Propriedade | Tipo | Obrigatório | Descrição |
@@ -117,6 +119,10 @@ const config = {
 };
 ```
 
+<LiveDemo variant="deploy" />
+
+<p className="vf-caption">Pipeline de deployment 100% vertical: os ports ficam no topo e na base e o fluxo desce de cima para baixo.</p>
+
 ## Ports customizados
 
 O `renderPort` substitui o visual dos ports — ícones, imagens, qualquer HTML:
@@ -137,6 +143,10 @@ continua clicável para iniciar/encerrar o arrasto de conexão. Uma string vira
 o HTML do port; um `HTMLElement` é usado como está (com pointer-events
 religado). Para ajustes finos sem substituir o elemento, use
 `inputCss`/`outputCss`.
+
+<LiveDemo variant="ports" />
+
+<p className="vf-caption">Ports por ícone com renderPort, ports padrão com cor via inputCss/outputCss e edges que terminam como linha simples com arrow: false.</p>
 
 ## Dados por node
 

@@ -1,5 +1,7 @@
 # Arestas
 
+import LiveDemo from '@site/src/components/LiveDemo';
+
 Cada conexão liga dois nodes pelas posições na lista `nodes` (começando em 1):
 
 | Propriedade | Tipo | Descrição |
@@ -72,6 +74,12 @@ entrada encontram-se no mesmo ponto, sem se cruzarem. Quando o target está à
 esquerda do source (ou acima, nos ports verticais), a aresta vira uma curva em
 loop e ainda entra pelo lado que o port faceia.
 
+Com `arrow: false` a aresta é só a linha entre os ports — sem ponta de seta. O par paralelo mostra as duas variantes lado a lado:
+
+<LiveDemo variant="edges" />
+
+<p className="vf-caption">A edge de cima é só a linha (arrow: false); a de baixo tem a ponta de seta (padrão).</p>
+
 ## Arestas animadas {#fluxo-de-dados-animado}
 
 Cada aresta pode carregar uma animação de fluxo por meio da opção `animation`:
@@ -103,6 +111,9 @@ const config = {
 - Criar: arraste da porta de saída (círculo laranja) até a porta de entrada
   (trapézio cinza). Duplicatas e auto-conexões são recusadas;
   `validateConnection` da config também vale aqui.
+- Auto-attach: soltar o arrasto perto de uma porta de entrada (dentro de
+  30px no espaço de fluxo) conecta na mais próxima — vale também para
+  reconexões, então o ponteiro não precisa cair em cima do port.
 - Remover: clique duplo sobre a linha da aresta.
 - Reconectar: arraste a porta de saída de uma conexão existente até outra
   porta de entrada — ver [Interações](./interactions.md).
