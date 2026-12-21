@@ -37,6 +37,9 @@ interface EdgeExchange {
     element: SVGPathElement;
     elementContainer: SVGElement;
     labelElement?: SVGTextElement;
+    /** animação pedida na config — só liga quando o path tem geometria */
+    animation?: EdgeAnimation;
+    animationsStarted?: boolean;
 }
 
 export class EdgesComponent extends HTMLElement {
@@ -70,6 +73,7 @@ export class EdgesComponent extends HTMLElement {
 
     connectedCallback() {
         this.updateAllEdges();
+        this.startAnimations();
     }
 
     createEdgeIndex(startNode: NodeComponent, outputIndex: number, endNode: NodeComponent, inputIndex: number): string {
@@ -209,11 +213,7 @@ export class EdgesComponent extends HTMLElement {
 
         this.edgeElements.push(exchange);
 
-        if (active.animation === 'packet') {
-            this.createPackets(exchange);
-        } else if (active.animation === 'ants') {
-            elementPath.classList.add('edge-ants');
-        }
+        exchange.animation = active.animation;
 
         edgeContainer.addEventListener('dblclick', () => {
             this.removeEdgeById(active.id!);
@@ -234,6 +234,7 @@ export class EdgesComponent extends HTMLElement {
         const exchange = this.createEdgeFor(active);
         this.props.actives.push(active);
         this.updateEdge(active, exchange);
+        this.startAnimations();
     }
 
     public removeEdgeById(id: string): boolean {
@@ -254,6 +255,19 @@ export class EdgesComponent extends HTMLElement {
             this.packetRaf = null;
         }
         return true;
+    }
+
+    // No constructor o chart ainda está fora do DOM e os paths não têm `d`:
+    // ligar a animação aí fazia os pacotes nascerem em (0,0) e o rAF escrever
+    // em cima da primeira rasterização do .board — o flicker do primeiro load.
+    private startAnimations(): void {
+        this.edgeElements.forEach((edgeElement) => {
+            if (!edgeElement.animation || edgeElement.animationsStarted) return;
+            if (!edgeElement.elementPath.getAttribute('d')) return;
+            edgeElement.animationsStarted = true;
+            if (edgeElement.animation === 'packet') this.createPackets(edgeElement);
+            else edgeElement.elementPath.classList.add('edge-ants');
+        });
     }
 
     private createPackets(exchange: EdgeExchange): void {
