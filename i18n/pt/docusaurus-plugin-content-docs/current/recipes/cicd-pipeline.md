@@ -31,12 +31,15 @@ estágio, divida uma lane, ligue um rollback).
 
 ## A configuração completa
 
+As variáveis CSS estão definidas no recipe de
+[pipeline de eventos](./event-streaming.md#o-design-tema-estação).
+
 ```ts
 import { FlowChart, FlowChartConfig } from 'vanilla-flow';
 
 const stageCss = (role: 'source' | 'core' | 'sink') =>
   `background-color: var(--vf-demo-node-bg); border: 1px solid var(--vf-demo-role-${role});
-   border-radius: 6px; width: 150px;`;
+   border-radius: 6px; width: 150px; box-shadow: var(--vf-demo-shadow);`;
 
 const config: FlowChartConfig = {
   nodes: [
@@ -60,6 +63,7 @@ const config: FlowChartConfig = {
     { startNodeIndex: 6, endNodeIndex: 7, outputTarget: 1, inputTarget: 1 },
   ],
   background: { type: 'grid' },
+  nodeCss: stageCss('core'),
   headerCss:
     'background-color: transparent; color: var(--vf-demo-header-color);' +
     ' font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;' +
@@ -74,6 +78,7 @@ const config: FlowChartConfig = {
 
 const chart = new FlowChart(config);
 document.body.appendChild(chart);
+requestAnimationFrame(() => chart.fitView());
 ```
 
 ## Decisões de layout e styling

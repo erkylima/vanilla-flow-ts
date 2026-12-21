@@ -42,17 +42,33 @@ As variáveis (neste site vivem em `src/css/custom.css`):
 ```css
 :root {
   --vf-demo-node-bg: #ffffff;
+  --vf-demo-node-border: #1d2530;
+  --vf-demo-header-bg: #171e26;
+  --vf-demo-header-color: #fafaf7;
+  --vf-demo-panel-bg: #fafaf7;
+  --vf-demo-ink: #1d2530;
+  --vf-demo-accent: #e38b29;
+  --vf-demo-grid: rgba(29, 37, 48, 0.35);
+  --vf-demo-shadow: 0 1px 4px rgba(29, 37, 48, 0.18);
+  --vf-demo-shadow-strong: 0 2px 8px rgba(29, 37, 48, 0.35);
   --vf-demo-role-source: #3e5c76;  /* slate blue */
   --vf-demo-role-core: #e38b29;    /* laranja do acento */
   --vf-demo-role-sink: #1d2530;    /* tinta */
-  --vf-demo-header-color: #1d2530;
 }
 [data-theme='dark'] {
   --vf-demo-node-bg: #1f2630;
+  --vf-demo-node-border: #3a4552;
+  --vf-demo-header-bg: #0c1015;
+  --vf-demo-header-color: #f0f4f8;
+  --vf-demo-panel-bg: #1a202a;
+  --vf-demo-ink: #d8e0e9;
+  --vf-demo-accent: #e89a4d;
+  --vf-demo-grid: rgba(216, 224, 233, 0.16);
+  --vf-demo-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  --vf-demo-shadow-strong: 0 2px 8px rgba(0, 0, 0, 0.6);
   --vf-demo-role-source: #7fa6c9;
   --vf-demo-role-core: #e89a4d;
   --vf-demo-role-sink: #b9c5d3;
-  --vf-demo-header-color: #d8e0e9;
 }
 ```
 
@@ -67,7 +83,7 @@ const NODE_BG = 'var(--vf-demo-node-bg)';
 // (store, cache…) quando o domínio crescer.
 const stageCss = (role: 'source' | 'core' | 'sink') =>
   `background-color: ${NODE_BG}; border: 1px solid var(--vf-demo-role-${role});
-   border-radius: 6px; width: 150px;`;
+   border-radius: 6px; width: 150px; box-shadow: var(--vf-demo-shadow);`;
 
 const config: FlowChartConfig = {
   nodes: [
@@ -92,6 +108,7 @@ const config: FlowChartConfig = {
     { startNodeIndex: 6, endNodeIndex: 7, outputTarget: 1, inputTarget: 2 },
   ],
   background: { type: 'grid' },
+  nodeCss: stageCss('core'),
   headerCss:
     'background-color: transparent; color: var(--vf-demo-header-color);' +
     ' font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;' +
@@ -108,6 +125,7 @@ const config: FlowChartConfig = {
 
 const chart = new FlowChart(config);
 document.body.appendChild(chart);
+requestAnimationFrame(() => chart.fitView());
 ```
 
 ## Decisões de layout e styling
