@@ -13,12 +13,12 @@ configuração serve para qualquer arquitetura que você queira documentar.
 
 ## O diagrama ao vivo
 
-Pacotes animados percorrem cada conexão — o dado flutando visivelmente de
-serviço em serviço (`animate: true` em cada aresta). O payload vive no `data`
+Pacotes animados percorrem cada conexão (`animate: true` em cada aresta).
+A animação é ilustrativa; o payload vive no `data`
 de cada node: `user`, `trace_id` e `token` trafegam pela cadeia, enquanto os
 demais campos pertencem ao próprio serviço. O card do canto superior direito
-percorre os dados efetivos dos serviços, e o clique duplo abre uma sidebar editável
-dos dados (padrão em [Callbacks e dados](../callbacks.md)):
+percorre os dados efetivos dos serviços, e o clique duplo abre uma sidebar
+editável dos dados (padrão em [Callbacks e dados](../callbacks.md)):
 
 import LiveDemo from '@site/src/components/LiveDemo';
 
@@ -234,14 +234,13 @@ Como no demo, os inputs são textuais e os valores salvos tornam-se strings.
   autenticação (Cognito) e a execução (Lambda) são estágios distintos do mesmo
   caminho.
 - **`width: 140px` no `nodeCss`** dá espaço para o ícone + rótulo sem
-  espremer o texto; o header escuro (`#171E26`) sobre papel branco é o tema
-  "planta técnica" do demo.
+  espremer o texto; o header e o fundo usam variáveis de tema.
 - **`data` herdado seletivamente**: apenas as chaves em `flowingKeys`
-  trafegam. Campos próprios e overrides ficam no node; `syncData()` recalcula
-  os dados efetivos após edições usando `setData()`.
-- **Fluxo animado**: `animate: true` nas arestas envia pacotes brilhantes por
-  cada conexão, e o leitor vê o dado viajando pela arquitetura sem nenhuma
-  linha extra de código. A cor do pacote segue o tema (`--vf-packet`, senão
+  trafegam. Outros campos ficam no node, enquanto overrides de chaves que
+  trafegam afetam os nodes seguintes. `syncData()` recalcula os dados
+  efetivos usando `setData()`.
+- **Fluxo animado**: `animate: true` mostra pacotes em cada conexão, mas não
+  transmite o `data`. A cor do pacote segue o tema (`--vf-packet`, senão
   `--vf-accent`) — ver [Arestas](../edges.md#fluxo-de-dados-animado).
 
 ## Reúso

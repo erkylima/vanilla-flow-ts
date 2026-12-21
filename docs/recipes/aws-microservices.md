@@ -13,11 +13,12 @@ serves any architecture you want to document.
 
 ## The live diagram
 
-Packets animate along every connection — the data visibly floating from
-service to service (`animate: true` on each edge). The payload itself lives
+Packets animate along every connection (`animate: true` on each edge).
+This animation is illustrative; the payload itself lives
 in each node's `data`: `user`, `trace_id` and `token` follow the chain, while
 other fields remain local to their service. The top-right panel cycles through
-the effective data for each service, and a double click on a node opens an editable data sidebar
+the effective data for each service, and a double click on a node opens an
+editable data sidebar
 (see [Callbacks and data](../callbacks.md) for the pattern):
 
 import LiveDemo from '@site/src/components/LiveDemo';
@@ -233,14 +234,12 @@ Inputs are text fields, so saved values become strings, as in the demo.
   and the Lambda's `y` sits a bit lower, showing that authentication (Cognito)
   and execution (Lambda) are distinct stages of the same path.
 - **`width: 140px` in `nodeCss`** gives room for icon + label without squeezing
-  the text; the dark header (`#171E26`) over white paper is the "technical
-  drawing" theme of the demo.
+  the text; the header and background use theme variables.
 - **Selective inherited `data`**: only the keys in `flowingKeys` propagate.
-  Local fields and overrides remain on their node; `syncData()` recalculates
-  the effective data after edits using `setData()`.
-- **Animated flow**: `animate: true` on the edges sends glowing packets along
-  each connection, so the reader sees data traveling through the architecture
-  without any extra code. The packet color follows the theme
+  Other fields remain local, while overrides to flowing keys affect later
+  nodes. `syncData()` recalculates the effective data using `setData()`.
+- **Animated flow**: `animate: true` displays packets along each connection;
+  it does not transmit `data`. The packet color follows the theme
   (`--vf-packet`, else `--vf-accent`) — see
   [Edges](../edges.md#animated-data-flow).
 
