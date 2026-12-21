@@ -284,7 +284,7 @@ export class NodeComponent extends HTMLElement {
             this.props.height = Math.round(height);
             this.style.width = this.props.width + 'px';
             this.style.height = this.props.height + 'px';
-            this.props.flowChart?.edgesComponent?.updateEdgePositions();
+            this.props.flowChart?.edgesComponent?.updateEdgesForNode(this);
             return;
         }
 
@@ -297,7 +297,7 @@ export class NodeComponent extends HTMLElement {
         this.props.y = snapped.y;
         this.setPosition(this.props.x, this.props.y);
         this.props.flowChart?.dispatchEvent(new CustomEvent('nodeDrag', { bubbles: true, composed: true, detail: { node: this, dx: snapped.x - this.initialNodeX, dy: snapped.y - this.initialNodeY } }));
-        this.props.flowChart?.edgesComponent?.updateEdgePositions();
+        this.props.flowChart?.edgesComponent?.updateEdgesForNode(this);
     }
 
     private onMouseUp(event: MouseEvent) {

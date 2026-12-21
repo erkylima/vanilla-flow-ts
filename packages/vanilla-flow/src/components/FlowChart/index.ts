@@ -251,7 +251,7 @@ export class FlowChart extends HTMLElement {
                 node.props.x = snapped.x;
                 node.props.y = snapped.y;
                 this.dispatchEvent(new CustomEvent('nodeDrag', { bubbles: true, composed: true, detail: { node } }));
-                this.edgesComponent?.updateEdgePositions();
+                this.edgesComponent?.updateEdgesForNode(node);
             }
         }, { passive: false });
 
@@ -635,7 +635,7 @@ export class FlowChart extends HTMLElement {
         if (updates.y !== undefined) node.props.y = updates.y;
         if (updates.data !== undefined) node.props.data = updates.data;
         node.setPosition(node.props.x, node.props.y);
-        this.edgesComponent?.updateEdgePositions();
+        this.edgesComponent?.updateEdgesForNode(node);
         this.notifyNodesChange();
         return true;
     }
@@ -882,7 +882,8 @@ export class FlowChart extends HTMLElement {
             node.props.y = snapped.y;
             node.setPosition(snapped.x, snapped.y);
         });
-        this.edgesComponent?.updateEdgePositions();
+        // só as edges ligadas ao conjunto arrastado, não o recálculo global
+        this.multiDrag.forEach((_start, node) => this.edgesComponent?.updateEdgesForNode(node));
     }
 
     private onNodeDragEnd(): void {
