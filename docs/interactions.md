@@ -20,6 +20,8 @@ and direct editing:
   resize respects zoom and emits `nodeResizeEnd`.
 - **Reconnection**: drag an existing connection's output port to another input
   port — the same edge is repositioned and the `reconnect` event fires.
+  Releasing the drag near the target snaps to the nearest port (auto-attach —
+  see [Edges](./edges.md)).
 - **Pinch zoom**: on touch devices, spread or pinch two fingers to zoom (it
   keeps the point under the pinch center); one finger pans.
 - **Visual marquee**: the selection rectangle uses the theme accent

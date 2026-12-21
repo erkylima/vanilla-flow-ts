@@ -63,6 +63,8 @@ const edge = chart.addEdge({
   type: 'smoothstep',
   label: 'products',
   data: { retry: true },
+  animation: 'ants',    // 'ants' | 'packet' — animated flow (see Edges)
+  arrow: false,         // plain line between the ports (no arrowhead)
 });
 ```
 

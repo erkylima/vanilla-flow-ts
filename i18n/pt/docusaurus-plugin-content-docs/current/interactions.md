@@ -6,7 +6,7 @@ Além do arrasto de nodes e da criação de conexões, o diagrama suporta seleç
 - **Teclado**: `Delete`/`Backspace` remove a seleção; `Escape` limpa.
 - **Arrasto em grupo**: com vários nodes selecionados, arrastar um move todos (multi-drag).
 - **Redimensionamento**: nodes selecionados ganham uma alça no canto inferior direito; o resize respeita o zoom e emite `nodeResizeEnd`.
-- **Reconexão**: arraste a porta de saída de uma conexão existente até outra porta de entrada — a mesma aresta é reposicionada e o evento `reconnect` dispara.
+- **Reconexão**: arraste a porta de saída de uma conexão existente até outra porta de entrada — a mesma aresta é reposicionada e o evento `reconnect` dispara. Soltar o arrasto perto do alvo encaixa na porta mais próxima (auto-attach — ver [Arestas](./edges.md)).
 - **Zoom por pinça**: em dispositivos touch, afaste ou junte dois dedos para dar zoom (mantém o ponto sob o centro da pinça); um dedo faz pan.
 - **Marquee visual**: o retângulo de seleção usa o acento do tema (`--vf-accent`) e o fundo `--vf-marquee-bg`.
 

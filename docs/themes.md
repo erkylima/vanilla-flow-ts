@@ -68,6 +68,7 @@ const chart = new FlowChart({
 | `--vf-node-color` / `--vf-selected-color` | `#1D2530` / `#E38B29` | node colors in the MiniMap (and the viewport rectangle) |
 | `--vf-map-background` | `#FAFAF7` | MiniMap background |
 | `--vf-selected-bg` / `--vf-marquee-bg` | `rgba(227, 139, 41, 0.12)` / `rgba(227, 140, 41, 0.08)` | MiniMap rectangle and marquee fill |
+| `--vf-packet` | `var(--vf-accent)` | color of the dots on edges with `animation: 'packet'` |
 
 A variable can hold another `var()` — mapping `--vf-*` to your site's theme
 variables makes the components follow the page automatically:

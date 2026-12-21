@@ -141,7 +141,7 @@ const config = {
 O conteúdo retornado vira o port em si: é medido para ancorar as edges e
 continua clicável para iniciar/encerrar o arrasto de conexão. Uma string vira
 o HTML do port; um `HTMLElement` é usado como está (com pointer-events
-religado). Para ajustes finos sem substituir o elemento, use
+reabilitado). Para ajustes finos sem substituir o elemento, use
 `inputCss`/`outputCss`.
 
 <LiveDemo variant="ports" />

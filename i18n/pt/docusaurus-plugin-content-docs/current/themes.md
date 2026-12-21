@@ -48,5 +48,6 @@ const chart = new FlowChart({
 | `--vf-node-color` / `--vf-selected-color` | `#1D2530` / `#E38B29` | cores dos nodes no MiniMap (e o retângulo do viewport) |
 | `--vf-map-background` | `#FAFAF7` | fundo do MiniMap |
 | `--vf-selected-bg` / `--vf-marquee-bg` | `rgba(227, 139, 41, 0.12)` / `rgba(227, 140, 41, 0.08)` | preenchimento do retângulo do MiniMap e do marquee |
+| `--vf-packet` | `var(--vf-accent)` | cor das bolinhas nas arestas com `animation: 'packet'` |
 
 As opções de construtor (`color` do Background, `nodeColor` etc. do MiniMap) continuam existindo e sobrescreem o tema quando usadas.

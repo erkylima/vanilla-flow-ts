@@ -54,6 +54,8 @@ const edge = chart.addEdge({
   type: 'smoothstep',
   label: 'produtos',
   data: { retry: true },
+  animation: 'ants',    // 'ants' | 'packet' — fluxo animado (ver Arestas)
+  arrow: false,         // só a linha entre os ports (sem ponta de seta)
 });
 ```
 
