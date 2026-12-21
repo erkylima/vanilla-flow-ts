@@ -116,6 +116,32 @@ export class NodeComponent extends HTMLElement {
         this.style.transform = `translate(${x}px, ${y}px)`;
     }
 
+    private handleOffsets: { inputs: Array<{ x: number; y: number }>; outputs: Array<{ x: number; y: number }> } | null = null;
+
+    // Offset do handle em coords de fluxo (independente de zoom): medido uma
+    // vez após o node entrar no DOM e re-medido só em resize — elimina
+    // getBoundingClientRect do hot path de edges
+    public getHandleOffset(kind: 'inputs' | 'outputs', index: number): { x: number; y: number } | null {
+        if (!this.handleOffsets) {
+            if (!this.isConnected) return null;
+            const nodeRect = this.getBoundingClientRect();
+            const scale = this.props.flowChart?.scale ?? 1;
+            const measure = (el: HTMLElement, centerX: boolean) => {
+                const r = el.getBoundingClientRect();
+                return {
+                    x: (r.left + (centerX ? r.width / 2 : 0) - nodeRect.left) / scale,
+                    y: (r.top + r.height / 2 - nodeRect.top) / scale
+                };
+            };
+            this.handleOffsets = {
+                inputs: this.inputsElement.map(el => measure(el, false)),
+                outputs: this.outputsElement.map(el => measure(el, true))
+            };
+        }
+        const list = this.handleOffsets[kind];
+        return index >= 0 && index < list.length ? list[index] : null;
+    }
+
     private render() {
         const imports = this.props.cssImports
         ? this.props.cssImports.map(cssImport => `@import url('${cssImport}');`).join('\n')
@@ -284,6 +310,8 @@ export class NodeComponent extends HTMLElement {
             this.props.height = Math.round(height);
             this.style.width = this.props.width + 'px';
             this.style.height = this.props.height + 'px';
+            // handles mudam de lugar com o tamanho: o cache de offsets expira
+            this.handleOffsets = null;
             this.props.flowChart?.edgesComponent?.updateEdgesForNode(this);
             return;
         }

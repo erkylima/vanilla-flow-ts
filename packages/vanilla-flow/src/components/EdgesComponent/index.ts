@@ -40,6 +40,9 @@ export class EdgesComponent extends HTMLElement {
     private reconnecting: Edge | null = null;
     private currentOutputIndex: number = -1;
     private currentStartNode: NodeComponent | null = null;
+    // rect cacheado no início do gesto de conexão: o mousemove por frame
+    // não re-lê layout
+    private gestureRect: DOMRect | null = null;
     constructor(props: EdgeProps) {
         super();
         this.props = props;
@@ -210,45 +213,38 @@ export class EdgesComponent extends HTMLElement {
         return true;
     }
 
-    // recálculo global — só para init/add/remove/reconecta (operações estruturais, não hot path)
+    // recálculo global — só para init (construtor/connectedCallback)
     updateAllEdges(): void {
-        const scale = this.props.flowchart.scale;
-        const selfRect = this.getBoundingClientRect();
         this.edgeElements.forEach((edgeElement, index) => {
             const active = this.props.actives[index];
-            if (active) this.updateEdge(active, edgeElement, scale, selfRect);
+            if (active) this.updateEdge(active, edgeElement);
         });
     }
 
     // recálculo dirigido — só as edges conectadas ao node que movimentou
     updateEdgesForNode(node: NodeComponent): void {
-        const scale = this.props.flowchart.scale;
-        const selfRect = this.getBoundingClientRect();
         this.edgeElements.forEach((edgeElement, index) => {
             const active = this.props.actives[index];
             if (!active) return;
             if (active.startNode === node || active.endNode === node) {
-                this.updateEdge(active, edgeElement, scale, selfRect);
+                this.updateEdge(active, edgeElement);
             }
         });
     }
 
-    private updateEdge(
-        active: Edge,
-        edgeElement: EdgeExchange,
-        scale: number = this.props.flowchart.scale,
-        selfRect: DOMRect = this.getBoundingClientRect()
-    ): void {
-        if (active.outputTarget >= active.startNode.outputsElement.length || active.inputTarget >= active.endNode.inputsElement.length) return;
+    // geometria derivada dos props + offset dos handles (cacheado no node):
+    // zero getBoundingClientRect no hot path
+    private updateEdge(active: Edge, edgeElement: EdgeExchange): void {
+        const startOffset = active.startNode.getHandleOffset('outputs', active.outputTarget);
+        const endOffset = active.endNode.getHandleOffset('inputs', active.inputTarget);
+        // node fora do DOM (ainda não medido): sem geometria possível
+        if (!startOffset || !endOffset) return;
 
-        const startRect = active.startNode.outputsElement[active.outputTarget].getBoundingClientRect();
-        const endRect = active.endNode.inputsElement[active.inputTarget].getBoundingClientRect();
-
-        const startX = (startRect.left + (startRect.width / 2) - selfRect.left) / scale;
-        const startY = (startRect.top + (startRect.height / 2) - selfRect.top) / scale;
-
-        const endX = (endRect.left - selfRect.left) / scale;
-        const endY = (endRect.top + (endRect.height / 2) - selfRect.top) / scale;
+        const scale = this.props.flowchart.scale;
+        const startX = active.startNode.props.x + startOffset.x;
+        const startY = active.startNode.props.y + startOffset.y;
+        const endX = active.endNode.props.x + endOffset.x;
+        const endY = active.endNode.props.y + endOffset.y;
 
         const elementContainer = edgeElement.elementContainer;
 
@@ -286,7 +282,7 @@ export class EdgesComponent extends HTMLElement {
 
         const { clientX, clientY } = event;
         const scale = this.props.flowchart.scale;
-        const rect = this.getBoundingClientRect();
+        const rect = this.gestureRect ?? this.getBoundingClientRect();
 
         const endX = (clientX - rect.left) / scale;
         const endY = (clientY - rect.top) / scale;
@@ -366,12 +362,13 @@ export class EdgesComponent extends HTMLElement {
             this.setEdgeDisplay(this.edgeElements[idx], 'none');
         }
 
-        const startRect = startNode.outputsElement[outputIndex].getBoundingClientRect();
-        const containerRect = this.getBoundingClientRect();
-        const scale = this.props.flowchart.scale;
+        const offset = startNode.getHandleOffset('outputs', outputIndex);
+        // node fora do DOM: o gesto não pode começar
+        if (!offset) return;
 
-        const startX = (startRect.left + startRect.width / 2 - containerRect.left) / scale;
-        const startY = (startRect.top + startRect.height / 2 - containerRect.top) / scale;
+        const startX = startNode.props.x + offset.x;
+        const startY = startNode.props.y + offset.y;
+        this.gestureRect = this.getBoundingClientRect();
 
         this.currentStartNode = startNode;
         this.currentOutputIndex = outputIndex;
