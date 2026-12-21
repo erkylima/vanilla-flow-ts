@@ -35,26 +35,27 @@ export class EdgesComponent extends HTMLElement {
     private newEdge!: EdgeExchange;
     private startNewEdgeX!: number;
     private startNewEdgeY!: number;
-    private nodesObserver!: MutationObserver;
     hasNewEdge: boolean = false;
     private connectPending: boolean = false;
     private reconnecting: Edge | null = null;
     private currentOutputIndex: number = -1;
     private currentStartNode: NodeComponent | null = null;
+    // rect cacheado no início do gesto de conexão: o mousemove por frame
+    // não re-lê layout
+    private gestureRect: DOMRect | null = null;
     constructor(props: EdgeProps) {
         super();
         this.props = props;
         this.render();
         this.startNewEdge();
-        this.updateEdgePositions();
-        this.startListening();
+        this.updateAllEdges();
 
         window.addEventListener('mousemove', this.onMouseMove.bind(this));
         window.addEventListener('mouseup', this.onMouseUp.bind(this));
     }
 
     connectedCallback() {
-        this.updateEdgePositions();
+        this.updateAllEdges();
     }
 
     createEdgeIndex(startNode: NodeComponent, outputIndex: number, endNode: NodeComponent, inputIndex: number): string {
@@ -195,16 +196,9 @@ export class EdgesComponent extends HTMLElement {
     }
 
     public addEdge(active: Edge): void {
-        this.createEdgeFor(active);
+        const exchange = this.createEdgeFor(active);
         this.props.actives.push(active);
-        this.startListeningFor(active);
-        this.updateEdgePositions();
-    }
-
-    private startListeningFor(active: Edge) {
-        if (!this.nodesObserver) return;
-        this.nodesObserver.observe(active.startNode, { attributes: true });
-        this.nodesObserver.observe(active.endNode, { attributes: true });
+        this.updateEdge(active, exchange);
     }
 
     public removeEdgeById(id: string): boolean {
@@ -219,65 +213,67 @@ export class EdgesComponent extends HTMLElement {
         return true;
     }
 
-    updateEdgePositions() {
-        const scale = this.props.flowchart.scale;
-        const selfRect = this.getBoundingClientRect();
+    // recálculo global — só para init (construtor/connectedCallback)
+    updateAllEdges(): void {
+        this.edgeElements.forEach((edgeElement, index) => {
+            const active = this.props.actives[index];
+            if (active) this.updateEdge(active, edgeElement);
+        });
+    }
 
+    // recálculo dirigido — só as edges conectadas ao node que movimentou
+    updateEdgesForNode(node: NodeComponent): void {
         this.edgeElements.forEach((edgeElement, index) => {
             const active = this.props.actives[index];
             if (!active) return;
-            if (active.outputTarget < active.startNode.outputsElement.length && active.inputTarget < active.endNode.inputsElement.length) {
-                const startRect = active.startNode.outputsElement[active.outputTarget].getBoundingClientRect();
-                const endRect = active.endNode.inputsElement[active.inputTarget].getBoundingClientRect();
-
-                const startX = (startRect.left + (startRect.width / 2) - selfRect.left) / scale;
-                const startY = (startRect.top + (startRect.height / 2) - selfRect.top) / scale;
-
-                const endX = (endRect.left - selfRect.left) / scale;
-                const endY = (endRect.top + (endRect.height / 2) - selfRect.top) / scale;
-
-                const elementContainer = edgeElement.elementContainer;
-
-                let width = Math.abs(endX - startX);
-                let height = Math.abs(endY - startY);
-
-                const minHeight = this.markerSize + 40;
-                if (height < minHeight) height = minHeight;
-
-                const minWidth = this.markerSize + 40;
-                if (width < minWidth) width = minWidth;
-
-                const marginX = width * 0.50;
-                const marginY = height * 0.50;
-
-                elementContainer.style.left = `${Math.min(startX, endX) - marginX}px`;
-                elementContainer.style.top = `${Math.min(startY, endY) - marginY}px`;
-                elementContainer.style.width = `${width + 2 * marginX}px`;
-                elementContainer.style.height = `${height + 2 * marginY}px`;
-
-                const adjustedStart = { x: startX - Math.min(startX, endX) + marginX, y: startY - Math.min(startY, endY) + marginY };
-                const adjustedEnd = { x: endX - Math.min(startX, endX) + marginX - this.markerSize / scale, y: endY - Math.min(startY, endY) + marginY };
-
-                edgeElement.element.setAttribute('d', getEdgePath(active.type ?? 'bezier', adjustedStart, adjustedEnd));
-
-                if (edgeElement.labelElement && active.label) {
-                    edgeElement.labelElement.setAttribute('x', String((adjustedStart.x + adjustedEnd.x) / 2));
-                    edgeElement.labelElement.setAttribute('y', String((adjustedStart.y + adjustedEnd.y) / 2 - 4));
-                }
+            if (active.startNode === node || active.endNode === node) {
+                this.updateEdge(active, edgeElement);
             }
         });
     }
 
-    private startListening() {
-        const observer = new MutationObserver(() => {
-            this.updateEdgePositions();
-        });
+    // geometria derivada dos props + offset dos handles (cacheado no node):
+    // zero getBoundingClientRect no hot path
+    private updateEdge(active: Edge, edgeElement: EdgeExchange): void {
+        const startOffset = active.startNode.getHandleOffset('outputs', active.outputTarget);
+        const endOffset = active.endNode.getHandleOffset('inputs', active.inputTarget);
+        // node fora do DOM (ainda não medido): sem geometria possível
+        if (!startOffset || !endOffset) return;
 
-        this.props.actives.forEach(active => {
-            observer.observe(active.startNode, { attributes: true });
-            observer.observe(active.endNode, { attributes: true });
-        });
-        this.nodesObserver = observer;
+        const scale = this.props.flowchart.scale;
+        const startX = active.startNode.props.x + startOffset.x;
+        const startY = active.startNode.props.y + startOffset.y;
+        const endX = active.endNode.props.x + endOffset.x;
+        const endY = active.endNode.props.y + endOffset.y;
+
+        const elementContainer = edgeElement.elementContainer;
+
+        let width = Math.abs(endX - startX);
+        let height = Math.abs(endY - startY);
+
+        const minHeight = this.markerSize + 40;
+        if (height < minHeight) height = minHeight;
+
+        const minWidth = this.markerSize + 40;
+        if (width < minWidth) width = minWidth;
+
+        const marginX = width * 0.50;
+        const marginY = height * 0.50;
+
+        elementContainer.style.left = `${Math.min(startX, endX) - marginX}px`;
+        elementContainer.style.top = `${Math.min(startY, endY) - marginY}px`;
+        elementContainer.style.width = `${width + 2 * marginX}px`;
+        elementContainer.style.height = `${height + 2 * marginY}px`;
+
+        const adjustedStart = { x: startX - Math.min(startX, endX) + marginX, y: startY - Math.min(startY, endY) + marginY };
+        const adjustedEnd = { x: endX - Math.min(startX, endX) + marginX - this.markerSize / scale, y: endY - Math.min(startY, endY) + marginY };
+
+        edgeElement.element.setAttribute('d', getEdgePath(active.type ?? 'bezier', adjustedStart, adjustedEnd));
+
+        if (edgeElement.labelElement && active.label) {
+            edgeElement.labelElement.setAttribute('x', String((adjustedStart.x + adjustedEnd.x) / 2));
+            edgeElement.labelElement.setAttribute('y', String((adjustedStart.y + adjustedEnd.y) / 2 - 4));
+        }
     }
 
     private onMouseMove(event: MouseEvent) {
@@ -286,7 +282,7 @@ export class EdgesComponent extends HTMLElement {
 
         const { clientX, clientY } = event;
         const scale = this.props.flowchart.scale;
-        const rect = this.getBoundingClientRect();
+        const rect = this.gestureRect ?? this.getBoundingClientRect();
 
         const endX = (clientX - rect.left) / scale;
         const endY = (clientY - rect.top) / scale;
@@ -366,12 +362,13 @@ export class EdgesComponent extends HTMLElement {
             this.setEdgeDisplay(this.edgeElements[idx], 'none');
         }
 
-        const startRect = startNode.outputsElement[outputIndex].getBoundingClientRect();
-        const containerRect = this.getBoundingClientRect();
-        const scale = this.props.flowchart.scale;
+        const offset = startNode.getHandleOffset('outputs', outputIndex);
+        // node fora do DOM: o gesto não pode começar
+        if (!offset) return;
 
-        const startX = (startRect.left + startRect.width / 2 - containerRect.left) / scale;
-        const startY = (startRect.top + startRect.height / 2 - containerRect.top) / scale;
+        const startX = startNode.props.x + offset.x;
+        const startY = startNode.props.y + offset.y;
+        this.gestureRect = this.getBoundingClientRect();
 
         this.currentStartNode = startNode;
         this.currentOutputIndex = outputIndex;
@@ -423,11 +420,9 @@ export class EdgesComponent extends HTMLElement {
                 outputTarget: this.currentOutputIndex,
                 edgeIndex: this.createEdgeIndex(this.currentStartNode!, this.currentOutputIndex, endNode, inputIndex)
             };
-            this.createEdgeFor(newEdge);
+            const exchange = this.createEdgeFor(newEdge);
             this.props.actives.push(newEdge);
-            this.startListeningFor(newEdge);
-
-            this.updateEdgePositions();
+            this.updateEdge(newEdge, exchange);
 
             const configEdge = this.props.flowchart.getConfig().edges;
             const startIndex = (this.props.flowchart.getNodeElements() as NodeComponent[]).indexOf(this.currentStartNode!) + 1;
@@ -468,9 +463,12 @@ export class EdgesComponent extends HTMLElement {
         }
 
         const idx = this.props.actives.indexOf(edge);
-        if (idx > -1) this.setEdgeDisplay(this.edgeElements[idx], '');
+        if (idx > -1) {
+            this.setEdgeDisplay(this.edgeElements[idx], '');
+            // só essa aresta mudou de destino
+            this.updateEdge(edge, this.edgeElements[idx]);
+        }
 
-        this.updateEdgePositions();
         this.hasNewEdge = false;
         this.newEdge.elementContainer.style.display = 'none';
         this.currentStartNode = null;
