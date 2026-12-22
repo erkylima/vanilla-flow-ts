@@ -65,6 +65,9 @@ export class EdgesComponent extends HTMLElement {
     /** raio do auto-attach em coords de fluxo: soltar o drag dentro dele
         encerra a conexão no port de entrada mais próximo */
     private static readonly ATTACH_RADIUS = 30;
+    /** trava: evita armar a espera da estabilização duas vezes se o element
+        for desconectado e reconectado */
+    private animationsArmed = false;
     constructor(props: EdgeProps) {
         super();
         this.props = props;
@@ -78,7 +81,13 @@ export class EdgesComponent extends HTMLElement {
 
     connectedCallback() {
         this.updateAllEdges();
-        this.startAnimations();
+        // As animações de edge só ligam depois que o .board estabiliza (primeiro
+        // paint já com o transform do fitView aplicado). Ligar aqui, durante o
+        // append — antes do primeiro paint — fazia ants/packets repaintarem em
+        // cima da rasterização inicial do board: no Chrome com GPU + Wayland os
+        // tiles colidem e o diagrama pisca no primeiro load. Um clique depois
+        // força um repaint limpo e ressincroniza, por isso o flicker para.
+        this.armAnimationsOnStabilization();
     }
 
     createEdgeIndex(startNode: NodeComponent, outputIndex: number, endNode: NodeComponent, inputIndex: number): string {
@@ -260,6 +269,38 @@ export class EdgesComponent extends HTMLElement {
             this.packetRaf = null;
         }
         return true;
+    }
+
+    // O .board estabiliza quando recebe o transform do fitView (ou de qualquer
+    // pan/zoom) e o browser rasteriza a cena com ele. O viewportChange é o sinal
+    // disso. Quem não chama fitView nunca o dispara — para esses há o fallback de
+    // dois frames: o primeiro garante o chart no DOM e layed out, o segundo dá
+    // margem ao fitView (agendado num rAF logo após o append) e o board já pintou.
+    private armAnimationsOnStabilization(): void {
+        // sem animação declarada nas edges, não há o que esperar estabilizar
+        if (!this.props.actives.some(active => active.animation)) return;
+        if (this.animationsArmed) return;
+        this.animationsArmed = true;
+
+        const flowchart = this.props.flowchart;
+
+        // fitView/pan/zoom aplicam o transform do .board e disparam viewportChange:
+        // é o sinal de que o board recebeu o transform final. Ligamos as animações
+        // aqui, já fora da rasterização inicial do primeiro load.
+        const onViewportChange = () => {
+            flowchart.removeEventListener('viewportChange', onViewportChange);
+            this.startAnimations();
+        };
+        flowchart.addEventListener('viewportChange', onViewportChange);
+
+        // fallback: quem não chama fitView nunca dispara viewportChange. Dois
+        // frames depois o chart já pintou e o board estabilizou — ligamos mesmo
+        // assim. O segundo frame dá margem ao fitView (agendado num rAF logo após
+        // o append) nos casos que o chamam.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            flowchart.removeEventListener('viewportChange', onViewportChange);
+            this.startAnimations();
+        }));
     }
 
     // No constructor o chart ainda está fora do DOM e os paths não têm `d`:

@@ -125,6 +125,9 @@ describe('API imperativa — edges', () => {
         });
         try {
             document.body.appendChild(chart);
+            // as animações só ligam depois que o board estabiliza; o viewportChange
+            // (disparado pelo fitView ao aplicar o transform do board) é o sinal disso
+            chart.dispatchEvent(new CustomEvent('viewportChange', { bubbles: true, composed: true }));
             expect(chart.edgesComponent.querySelectorAll('.edge-packet')).toHaveLength(2);
             expect(requestFrame).toHaveBeenCalled();
         } finally {
@@ -149,6 +152,8 @@ describe('API imperativa — edges', () => {
         });
         try {
             document.body.appendChild(chart);
+            // liga as animações via estabilização do board (viewportChange)
+            chart.dispatchEvent(new CustomEvent('viewportChange', { bubbles: true, composed: true }));
             expect(chart.deleteEdge('1-0-2-0')).toBe(true);
             expect(chart.edgesComponent.querySelectorAll('.edge-packet')).toHaveLength(0);
             expect(cancelFrame).toHaveBeenCalled();
