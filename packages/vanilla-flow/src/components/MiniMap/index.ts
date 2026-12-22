@@ -32,8 +32,9 @@ export class FlowMiniMap extends HTMLElement {
     private readonly map: HTMLElement;
     private chart: FlowChart | null = null;
     private nodeEls: HTMLElement[] = [];
-    private viewportRect: HTMLElement | null = null;
+    private readonly viewportRect: HTMLElement;
     private bounds: { x: number; y: number; width: number; height: number } | null = null;
+    private lastSig = '';
     private dragPoint: { x: number; y: number } | null = null;
     private resizeObserver: ResizeObserver | null = null;
     private readonly onEvent: () => void;
@@ -156,10 +157,16 @@ export class FlowMiniMap extends HTMLElement {
 
         const bounds = chart.getNodesBounds();
         if (!bounds) {
-            this.map.querySelectorAll('.node').forEach(el => el.remove());
-            this.nodeEls = [];
+            // só limpa quando há algo a remover — os events repetem
+            if (this.nodeEls.length > 0 || this.viewportRect.style.display !== 'none') {
+                this.map.querySelectorAll('.node').forEach(el => el.remove());
+                this.nodeEls = [];
+                this.viewportRect.style.display = 'none';
+            }
             this.bounds = null;
-            if (this.viewportRect) this.viewportRect.style.display = 'none';
+            // invalida a assinatura: ao recriar nodes idênticos o desenho
+            // precisa acontecer de novo (os elementos foram removidos)
+            this.lastSig = '';
             return;
         }
 
@@ -199,6 +206,16 @@ export class FlowMiniMap extends HTMLElement {
         const nodes = chart.getNodes();
         const selected = new Set(chart.getSelection().nodes);
 
+        // assinatura do desenho: nodes (contagem/posição/tamanho/seleção),
+        // viewport, dimensões do mapa e cores — eventos redundantes (nodesChange
+        // sem mudança real, ResizeObserver repetido) não redesenham nada
+        let sig = `${mapWidth}|${mapHeight}|${view.x}|${view.y}|${view.width}|${view.height}|${this.nodeColor}|${this.selectedColor}|${nodes.length}`;
+        for (const node of nodes) {
+            sig += `|${node.props.x},${node.props.y},${node.props.width ?? 0},${node.props.height ?? 0},${selected.has(node) ? 1 : 0}`;
+        }
+        if (sig === this.lastSig) return;
+        this.lastSig = sig;
+
         while (this.nodeEls.length < nodes.length) {
             const el = document.createElement('div');
             el.className = 'node';
@@ -214,26 +231,34 @@ export class FlowMiniMap extends HTMLElement {
             const el = this.nodeEls[i];
             const w = Math.max(4, (node.offsetWidth || 100) * scale);
             const h = Math.max(3, (node.offsetHeight || 40) * scale);
-            el.style.left = `${(node.props.x - originX) * scale}px`;
-            el.style.top = `${(node.props.y - originY) * scale}px`;
-            el.style.width = `${w}px`;
-            el.style.height = `${h}px`;
+            const left = `${(node.props.x - originX) * scale}px`;
+            const top = `${(node.props.y - originY) * scale}px`;
+            const width = `${w}px`;
+            const height = `${h}px`;
+            // diff antes de escrever: só o que de fato se move toca o DOM
+            if (el.style.left !== left) el.style.left = left;
+            if (el.style.top !== top) el.style.top = top;
+            if (el.style.width !== width) el.style.width = width;
+            if (el.style.height !== height) el.style.height = height;
             const isSelected = selected.has(node);
             // sem valor explícito a cor vem das classes (tema via --vf-*);
             // um inline style sempre sobrescreveria as variáveis
-            el.style.backgroundColor = isSelected
+            const bg = isSelected
                 ? (this.selectedColor === DEFAULT_SELECTED_COLOR ? '' : this.selectedColor)
                 : (this.nodeColor === DEFAULT_NODE_COLOR ? '' : this.nodeColor);
+            if (el.style.backgroundColor !== bg) el.style.backgroundColor = bg;
             el.classList.toggle('selected', isSelected);
         });
 
-        if (this.viewportRect) {
-            this.viewportRect.style.display = 'block';
-            this.viewportRect.style.left = `${(view.x - originX) * scale}px`;
-            this.viewportRect.style.top = `${(view.y - originY) * scale}px`;
-            this.viewportRect.style.width = `${view.width * scale}px`;
-            this.viewportRect.style.height = `${view.height * scale}px`;
-        }
+        if (this.viewportRect.style.display !== 'block') this.viewportRect.style.display = 'block';
+        const left = `${(view.x - originX) * scale}px`;
+        const top = `${(view.y - originY) * scale}px`;
+        const width = `${view.width * scale}px`;
+        const height = `${view.height * scale}px`;
+        if (this.viewportRect.style.left !== left) this.viewportRect.style.left = left;
+        if (this.viewportRect.style.top !== top) this.viewportRect.style.top = top;
+        if (this.viewportRect.style.width !== width) this.viewportRect.style.width = width;
+        if (this.viewportRect.style.height !== height) this.viewportRect.style.height = height;
     }
 
     private startDrag(clientX: number, clientY: number): void {

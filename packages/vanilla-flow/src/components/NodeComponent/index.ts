@@ -1,5 +1,6 @@
 import { addClickOutsideListener } from "../../util/builder";
 import { FlowChart } from "../FlowChart/index";
+import { signal, batch } from "../../core/store";
 
 export type NodeOrientation = 'horizontal' | 'vertical';
 
@@ -58,6 +59,19 @@ export class NodeComponent extends HTMLElement {
     // fazia removeEventListener não remover nada (vazamento a cada drag)
     private readonly onWindowMouseMove: EventListener;
     private readonly onWindowMouseUp: EventListener;
+    // posição como núcleo reativo: subscribers (edges, UI derivada) coalescem
+    // em um pass por flush — sem recálculo por escrita
+    readonly positionX = signal(0);
+    readonly positionY = signal(0);
+    private lastTransform = '';
+    private readonly applyPosition = (): void => {
+        // diff da string: redraw com o mesmo transform não escreve nada
+        const next = `translate(${this.positionX.get()}px, ${this.positionY.get()}px)`;
+        const last = this.lastTransform;
+        if (next === last) return;
+        this.lastTransform = next;
+        this.style.transform = next;
+    };
 
     constructor(props: NodeProps) {
         super();
@@ -68,7 +82,12 @@ export class NodeComponent extends HTMLElement {
         this.onWindowMouseMove = this.onMouseMove.bind(this) as EventListener;
         this.onWindowMouseUp = this.onMouseUp.bind(this) as EventListener;
         this.props = props;
+        this.positionX.subscribe(this.applyPosition);
+        this.positionY.subscribe(this.applyPosition);
         this.setPosition(props.x, props.y);
+        // seed: setPosition(0,0) é no-op (Object.is), mas o transform precisa
+        // existir desde a origem
+        this.applyPosition();
         this.render();
         this.populateInputPoints(this.props.inputs);
         this.populateOutputPoints(this.props.outputs);
@@ -140,8 +159,15 @@ export class NodeComponent extends HTMLElement {
 
     setPosition(x: number, y: number) {
         // transform em vez de left/top: o movimento vira trabalho do compositor
-        // (GPU), não de layout — pan/zoom nem toca nos nodes
-        this.style.transform = `translate(${x}px, ${y}px)`;
+        // (GPU), não de layout — pan/zoom nem toca nos nodes.
+        // props e signals num batch: subscribers (edges) recalculam uma vez
+        // por setPosition, não uma por eixo
+        this.props.x = x;
+        this.props.y = y;
+        batch(() => {
+            this.positionX.set(x);
+            this.positionY.set(y);
+        });
     }
 
     private handleOffsets: { inputs: Array<{ x: number; y: number }>; outputs: Array<{ x: number; y: number }> } | null = null;
@@ -377,11 +403,10 @@ export class NodeComponent extends HTMLElement {
         const dy = (event.clientY - this.initialY) / scale;
         const snapped = this.props.flowChart?.snapPosition(this.initialNodeX + dx, this.initialNodeY + dy)
             ?? { x: this.initialNodeX + dx, y: this.initialNodeY + dy };
-        this.props.x = snapped.x;
-        this.props.y = snapped.y;
-        this.setPosition(this.props.x, this.props.y);
+        // setPosition é dono de props + signals; edges reagem pela subscription
+        // (um pass por flush) — sem chamada imperativa aqui
+        this.setPosition(snapped.x, snapped.y);
         this.props.flowChart?.dispatchEvent(new CustomEvent('nodeDrag', { bubbles: true, composed: true, detail: { node: this, dx: snapped.x - this.initialNodeX, dy: snapped.y - this.initialNodeY } }));
-        this.props.flowChart?.edgesComponent?.updateEdgesForNode(this);
     }
 
     private onMouseUp(event: MouseEvent) {

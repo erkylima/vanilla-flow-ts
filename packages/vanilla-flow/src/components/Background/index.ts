@@ -23,6 +23,11 @@ export class FlowBackground extends HTMLElement {
     private readonly pattern: HTMLElement;
     private chart: FlowChart | null = null;
     private readonly onEvent: () => void;
+    // cache de diff: pan muda a posição, zoom o tamanho — o que é idêntico
+    // não reescreve o DOM (cada write invalidaria o paint do padrão)
+    private lastBgPos = '';
+    private lastBgSize = '';
+    private lastPatternKey = '';
 
     constructor(options: BackgroundOptions = {}) {
         super();
@@ -78,8 +83,16 @@ export class FlowBackground extends HTMLElement {
     private syncPosition(): void {
         if (!this.chart) return;
         const { x, y, zoom } = this.chart.getViewport();
-        this.pattern.style.backgroundPosition = `${x}px ${y}px`;
-        this.pattern.style.backgroundSize = this.backgroundSizeCss(zoom);
+        const pos = `${x}px ${y}px`;
+        if (pos !== this.lastBgPos) {
+            this.lastBgPos = pos;
+            this.pattern.style.backgroundPosition = pos;
+        }
+        const sizeCss = this.backgroundSizeCss(zoom);
+        if (sizeCss !== this.lastBgSize) {
+            this.lastBgSize = sizeCss;
+            this.pattern.style.backgroundSize = sizeCss;
+        }
     }
 
     private backgroundSizeCss(zoom: number): string {
@@ -92,7 +105,13 @@ export class FlowBackground extends HTMLElement {
     }
 
     private applyPattern(): void {
+        const key = `${this.type}|${this.color}|${this.size}|${this.thickness}`;
+        if (key === this.lastPatternKey) return;
+        this.lastPatternKey = key;
         this.pattern.style.cssText = this.patternCss();
+        // o cssText resetou o background-size para o valor base: o zoomado
+        // precisa ser reaplicado no próximo syncPosition
+        this.lastBgSize = '';
     }
 
     private patternCss(): string {

@@ -385,3 +385,60 @@ describe('auto-attach de conexões', () => {
         expect(chart.getEdges()[0].endNode).toBe(c);
     });
 });
+
+describe('lotes e API reativa pública', () => {
+    it('updateNodes aplica o lote, ignora ids inválidos e dispara nodechange por node', () => {
+        const chart = createChart();
+        const n1 = chart.getNode(1)!;
+        const n3 = chart.getNode(3)!;
+        const changed: NodeComponent[] = [];
+        chart.addEventListener('nodechange', (e: Event) => {
+            changed.push((e as CustomEvent<{ node: NodeComponent }>).detail.node);
+        });
+        const applied = chart.updateNodes([
+            { idOrElement: 1, x: 500, y: 600 },
+            { idOrElement: 999, x: 0, y: 0 },
+            { idOrElement: 3, data: { status: 'ok' } },
+        ]);
+        expect(applied).toBe(2);
+        expect(n1.props.x).toBe(500);
+        expect(n1.style.transform).toBe('translate(500px, 600px)');
+        expect(n3.props.data).toEqual({ status: 'ok' });
+        expect(changed[0]).toBe(n1);
+        expect(changed[1]).toBe(n3);
+        expect(changed).toHaveLength(2);
+    });
+
+    it('updateNodes dispara nodesChange uma única vez para o lote', () => {
+        const chart = createChart();
+        let count = 0;
+        chart.addEventListener('nodesChange', () => count++);
+        chart.updateNodes([
+            { idOrElement: 1, x: 500 },
+            { idOrElement: 2, y: 300 },
+        ]);
+        expect(count).toBe(1);
+    });
+
+    it('updateNode também dispara nodechange', () => {
+        const chart = createChart();
+        const n2 = chart.getNode(2)!;
+        const changes: NodeComponent[] = [];
+        chart.addEventListener('nodechange', (e: Event) => {
+            changes.push((e as CustomEvent<{ node: NodeComponent }>).detail.node);
+        });
+        chart.updateNode(2, { x: 420 });
+        expect(changes).toHaveLength(1);
+        expect(changes[0]).toBe(n2);
+    });
+
+    it('chart.batch coalesceia mutações num único flush', () => {
+        const chart = createChart();
+        chart.batch(() => {
+            chart.updateNode(1, { x: 500 });
+            chart.updateNode(2, { x: 100 });
+        });
+        expect(chart.getNode(1)!.props.x).toBe(500);
+        expect(chart.getNode(2)!.props.x).toBe(100);
+    });
+});
