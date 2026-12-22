@@ -65,6 +65,11 @@ export class EdgesComponent extends HTMLElement {
     /** raio do auto-attach em coords de fluxo: soltar o drag dentro dele
         encerra a conexão no port de entrada mais próximo */
     private static readonly ATTACH_RADIUS = 30;
+    /** trava: evita armar a espera da estabilização duas vezes se o element
+        for desconectado e reconectado */
+    private animationsArmed = false;
+    // nodes aguardando recálculo das edges — aplicado em um único pass
+    private readonly dirtyNodes = new Set<NodeComponent>();
     constructor(props: EdgeProps) {
         super();
         this.props = props;
@@ -78,7 +83,13 @@ export class EdgesComponent extends HTMLElement {
 
     connectedCallback() {
         this.updateAllEdges();
-        this.startAnimations();
+        // As animações de edge só ligam depois que o .board estabiliza (primeiro
+        // paint já com o transform do fitView aplicado). Ligar aqui, durante o
+        // append — antes do primeiro paint — fazia ants/packets repaintarem em
+        // cima da rasterização inicial do board: no Chrome com GPU + Wayland os
+        // tiles colidem e o diagrama pisca no primeiro load. Um clique depois
+        // força um repaint limpo e ressincroniza, por isso o flicker para.
+        this.armAnimationsOnStabilization();
     }
 
     createEdgeIndex(startNode: NodeComponent, outputIndex: number, endNode: NodeComponent, inputIndex: number): string {
@@ -262,6 +273,38 @@ export class EdgesComponent extends HTMLElement {
         return true;
     }
 
+    // O .board estabiliza quando recebe o transform do fitView (ou de qualquer
+    // pan/zoom) e o browser rasteriza a cena com ele. O viewportChange é o sinal
+    // disso. Quem não chama fitView nunca o dispara — para esses há o fallback de
+    // dois frames: o primeiro garante o chart no DOM e layed out, o segundo dá
+    // margem ao fitView (agendado num rAF logo após o append) e o board já pintou.
+    private armAnimationsOnStabilization(): void {
+        // sem animação declarada nas edges, não há o que esperar estabilizar
+        if (!this.props.actives.some(active => active.animation)) return;
+        if (this.animationsArmed) return;
+        this.animationsArmed = true;
+
+        const flowchart = this.props.flowchart;
+
+        // fitView/pan/zoom aplicam o transform do .board e disparam viewportChange:
+        // é o sinal de que o board recebeu o transform final. Ligamos as animações
+        // aqui, já fora da rasterização inicial do primeiro load.
+        const onViewportChange = () => {
+            flowchart.removeEventListener('viewportChange', onViewportChange);
+            this.startAnimations();
+        };
+        flowchart.addEventListener('viewportChange', onViewportChange);
+
+        // fallback: quem não chama fitView nunca dispara viewportChange. Dois
+        // frames depois o chart já pintou e o board estabilizou — ligamos mesmo
+        // assim. O segundo frame dá margem ao fitView (agendado num rAF logo após
+        // o append) nos casos que o chamam.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            flowchart.removeEventListener('viewportChange', onViewportChange);
+            this.startAnimations();
+        }));
+    }
+
     // No constructor o chart ainda está fora do DOM e os paths não têm `d`:
     // ligar a animação aí fazia os pacotes nascerem em (0,0) e o rAF escrever
     // em cima da primeira rasterização do .board — o flicker do primeiro load.
@@ -330,6 +373,19 @@ export class EdgesComponent extends HTMLElement {
         });
     }
 
+    // a posição do node é reativa (signals positionX/positionY): o FlowChart
+    // assina e chama isto — um pass por flush, sem recálculo por escrita
+    markNodeDirty(node: NodeComponent): void {
+        this.dirtyNodes.add(node);
+        this.flushDirtyNodes();
+    }
+
+    private flushDirtyNodes(): void {
+        if (this.dirtyNodes.size === 0) return;
+        for (const node of this.dirtyNodes) this.updateEdgesForNode(node);
+        this.dirtyNodes.clear();
+    }
+
     // geometria derivada dos props + offset dos handles (cacheado no node):
     // zero getBoundingClientRect no hot path
     private updateEdge(active: Edge, edgeElement: EdgeExchange): void {
@@ -357,10 +413,16 @@ export class EdgesComponent extends HTMLElement {
         const marginX = width * 0.50;
         const marginY = height * 0.50;
 
-        elementContainer.style.left = `${Math.min(startX, endX) - marginX}px`;
-        elementContainer.style.top = `${Math.min(startY, endY) - marginY}px`;
-        elementContainer.style.width = `${width + 2 * marginX}px`;
-        elementContainer.style.height = `${height + 2 * marginY}px`;
+        // diff antes de escrever: updates redundantes (init, snap na mesma
+        // célula) não tocam o DOM — menos invalidação de paint
+        const containerLeft = `${Math.min(startX, endX) - marginX}px`;
+        const containerTop = `${Math.min(startY, endY) - marginY}px`;
+        const containerWidth = `${width + 2 * marginX}px`;
+        const containerHeight = `${height + 2 * marginY}px`;
+        if (elementContainer.style.left !== containerLeft) elementContainer.style.left = containerLeft;
+        if (elementContainer.style.top !== containerTop) elementContainer.style.top = containerTop;
+        if (elementContainer.style.width !== containerWidth) elementContainer.style.width = containerWidth;
+        if (elementContainer.style.height !== containerHeight) elementContainer.style.height = containerHeight;
 
         // o marker ancora na base (refX=0) e ocupa markerSize×stroke-width(2)
         // unidades de fluxo: recuar o endpoint esse comprimento deixa a ponta da
@@ -382,14 +444,17 @@ export class EdgesComponent extends HTMLElement {
             y: endY - Math.min(startY, endY) + marginY + pullY
         };
 
-        edgeElement.element.setAttribute('d', getEdgePath(type, adjustedStart, adjustedEnd, {
+        const d = getEdgePath(type, adjustedStart, adjustedEnd, {
             sourceOrientation: active.startNode.props.orientation ?? 'horizontal',
             targetOrientation: active.endNode.props.orientation ?? 'horizontal'
-        }));
+        });
+        if (edgeElement.element.getAttribute('d') !== d) edgeElement.element.setAttribute('d', d);
 
         if (edgeElement.labelElement && active.label) {
-            edgeElement.labelElement.setAttribute('x', String((adjustedStart.x + adjustedEnd.x) / 2));
-            edgeElement.labelElement.setAttribute('y', String((adjustedStart.y + adjustedEnd.y) / 2 - 4));
+            const labelX = String((adjustedStart.x + adjustedEnd.x) / 2);
+            const labelY = String((adjustedStart.y + adjustedEnd.y) / 2 - 4);
+            if (edgeElement.labelElement.getAttribute('x') !== labelX) edgeElement.labelElement.setAttribute('x', labelX);
+            if (edgeElement.labelElement.getAttribute('y') !== labelY) edgeElement.labelElement.setAttribute('y', labelY);
         }
     }
 

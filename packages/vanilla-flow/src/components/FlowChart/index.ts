@@ -4,6 +4,7 @@ import { FlowBackground, type BackgroundOptions } from "../Background/index";
 import type { EdgeType } from "../../util/pathUtils";
 import type { XYPosition } from "../../util/pathUtils";
 import { screenToFlowCoords, flowToScreenCoords, type TransformConfig } from "../../util/transformUtils";
+import { batch } from "../../core/store";
 
 export type { EdgeType };
 
@@ -138,6 +139,9 @@ export class FlowChart extends HTMLElement {
         this.addEventListener('nodeDragEnd', this.onNodeDragEnd.bind(this));
         this.initializeNodes(config.nodes, config.cssImports, config.nodeCss, config.headerCss, config.contentCss, config.inputCss, config.outputCss);
         this.initializeEdges(config.edges);
+        // edges reagem à posição dos nodes pelas subscriptions do store:
+        // um pass por flush, não um por escrita (o drag coalesceia via batch)
+        this.nodes.forEach(node => this.wireNodeReactions(node));
         this.attachNodeClickListeners();
         this.attachEdgeClickListeners();
         this.initializeBackground(config.background);
@@ -254,11 +258,9 @@ export class FlowChart extends HTMLElement {
                 const dx = e.touches[0].clientX - node.__touchDragStartX;
                 const dy = e.touches[0].clientY - node.__touchDragStartY;
                 const snapped = this.snapPosition(node.__origX + dx / this.scale, node.__origY + dy / this.scale);
+                // setPosition é dono de props+signals; edges reagem pela subscription
                 node.setPosition(snapped.x, snapped.y);
-                node.props.x = snapped.x;
-                node.props.y = snapped.y;
                 this.dispatchEvent(new CustomEvent('nodeDrag', { bubbles: true, composed: true, detail: { node } }));
-                this.edgesComponent?.updateEdgesForNode(node);
             }
         }, { passive: false });
 
@@ -270,7 +272,20 @@ export class FlowChart extends HTMLElement {
             }
         }, { passive: false });
 
+        // nodes criados após o init também ganham o wiring (durante
+        // initializeNodes o edgesComponent ainda não existe — o construtor
+        // cobre esse caso)
+        this.wireNodeReactions(node);
         return node;
+    }
+
+    // nodes reagem às edges pelo store: os signals de posição notificam
+    // EdgesComponent.markNodeDirty — sem chamada imperativa nos hot paths
+    private wireNodeReactions(node: NodeComponent): void {
+        const edges = this.edgesComponent;
+        if (!edges) return;
+        node.positionX.subscribe(() => edges.markNodeDirty(node));
+        node.positionY.subscribe(() => edges.markNodeDirty(node));
     }
 
     private initializeEdges(edgesConfig: FlowChartConfig['edges']) {
@@ -499,14 +514,37 @@ export class FlowChart extends HTMLElement {
         this.isDraggingNode = false;
     }
 
+    // cache de diff de escritas: pan reescreve posição mas não o zoom — sem
+    // diff, cada mousemove invalidava o background do wrapper
+    private lastBoardTransform = '';
+    private lastBgSize = '';
+    private lastBgPosX = '';
+    private lastBgPosY = '';
+
     updateTransform() {
-        this.board.style.transform = `translate(${this.translateX}px, ${this.translateY}px) scale(${this.scale})`;
+        const transform = `translate(${this.translateX}px, ${this.translateY}px) scale(${this.scale})`;
+        if (transform !== this.lastBoardTransform) {
+            this.lastBoardTransform = transform;
+            this.board.style.transform = transform;
+        }
         // o padrão de fundo (sem config de background) escala com o zoom
         if (!this.config?.background) {
-            this.wrapper.style.backgroundSize = `${DEFAULT_BACKGROUND_SIZE * this.scale}px ${DEFAULT_BACKGROUND_SIZE * this.scale}px`;
+            const bgSize = `${DEFAULT_BACKGROUND_SIZE * this.scale}px ${DEFAULT_BACKGROUND_SIZE * this.scale}px`;
+            if (bgSize !== this.lastBgSize) {
+                this.lastBgSize = bgSize;
+                this.wrapper.style.backgroundSize = bgSize;
+            }
         }
-        this.wrapper.style.backgroundPositionX = this.translateX + "px";
-        this.wrapper.style.backgroundPositionY = this.translateY + "px";
+        const posX = `${this.translateX}px`;
+        const posY = `${this.translateY}px`;
+        if (posX !== this.lastBgPosX) {
+            this.lastBgPosX = posX;
+            this.wrapper.style.backgroundPositionX = posX;
+        }
+        if (posY !== this.lastBgPosY) {
+            this.lastBgPosY = posY;
+            this.wrapper.style.backgroundPositionY = posY;
+        }
         // nodes/edges não são tocados: o transform do .board já move a cena inteira
         this.dispatchEvent(new CustomEvent('viewportChange', { bubbles: true, composed: true }));
     }
@@ -640,13 +678,40 @@ export class FlowChart extends HTMLElement {
     public updateNode(idOrElement: number | string | NodeComponent, updates: { x?: number; y?: number; data?: Record<string, any> }): boolean {
         const node = this.getNode(idOrElement);
         if (!node) return false;
-        if (updates.x !== undefined) node.props.x = updates.x;
-        if (updates.y !== undefined) node.props.y = updates.y;
-        if (updates.data !== undefined) node.props.data = updates.data;
-        node.setPosition(node.props.x, node.props.y);
-        this.edgesComponent?.updateEdgesForNode(node);
+        batch(() => this.applyNodeUpdates(node, updates));
         this.notifyNodesChange();
+        this.dispatchEvent(new CustomEvent('nodechange', { bubbles: true, composed: true, detail: { node, updates } }));
         return true;
+    }
+
+    /** Aplica um lote de updates coalescido num único flush. */
+    public updateNodes(updates: Array<{ idOrElement: number | string | NodeComponent; x?: number; y?: number; data?: Record<string, any> }>): number {
+        let applied = 0;
+        batch(() => {
+            for (const u of updates) {
+                const node = this.getNode(u.idOrElement);
+                if (!node) continue;
+                this.applyNodeUpdates(node, u);
+                applied++;
+                this.dispatchEvent(new CustomEvent('nodechange', { bubbles: true, composed: true, detail: { node, updates: u } }));
+            }
+        });
+        if (applied > 0) this.notifyNodesChange();
+        return applied;
+    }
+
+    /** Coalesceia várias mutações de estado num único flush ao final de `fn`. */
+    public batch(fn: () => void): void {
+        batch(fn);
+    }
+
+    private applyNodeUpdates(node: NodeComponent, updates: { x?: number; y?: number; data?: Record<string, any> }): void {
+        if (updates.x !== undefined || updates.y !== undefined) {
+            // setPosition é dono de props+signals: coordenadas iguais →
+            // nenhum write em signal, nenhum recálculo de edges
+            node.setPosition(updates.x ?? node.props.x, updates.y ?? node.props.y);
+        }
+        if (updates.data !== undefined) node.setData(updates.data);
     }
 
     public deleteNode(idOrElement: number | string | NodeComponent): boolean {
@@ -886,15 +951,16 @@ export class FlowChart extends HTMLElement {
         if (!this.multiDrag) return;
         const detail = (event as CustomEvent<{ node: NodeComponent; dx: number; dy: number }>).detail;
         if (!detail) return;
-        this.multiDrag.forEach((start, node) => {
-            if (node === detail.node) return;
-            const snapped = this.snapPosition(start.x + detail.dx, start.y + detail.dy);
-            node.props.x = snapped.x;
-            node.props.y = snapped.y;
-            node.setPosition(snapped.x, snapped.y);
+        const multiDrag = this.multiDrag;
+        // um batch para o conjunto: cada setPosition coalesceia num pass e
+        // as edges reagem pelas subscriptions (sem recálculo global)
+        batch(() => {
+            multiDrag.forEach((start, node) => {
+                if (node === detail.node) return;
+                const snapped = this.snapPosition(start.x + detail.dx, start.y + detail.dy);
+                node.setPosition(snapped.x, snapped.y);
+            });
         });
-        // só as edges ligadas ao conjunto arrastado, não o recálculo global
-        this.multiDrag.forEach((_start, node) => this.edgesComponent?.updateEdgesForNode(node));
     }
 
     private onNodeDragEnd(): void {
